@@ -499,6 +499,18 @@ function syncOwnerViews(){
  if(!summary)return;
  summary.innerHTML='';
  const title=document.createElement('h3');title.className='section-heading';title.textContent='Ringkasan pekerjaan';summary.append(title);
+ // Jadwal termin pembayaran yang ditampilkan khusus pada halaman Owner.
+ const projectProgress=weightedProgress(localISODate());
+ const paidTotal=expenses.filter(x=>x.type==='in').reduce((sum,x)=>sum+Number(x.amount||0),0);
+ const milestones=[{name:'DP / Tahap 1',percent:50,amount:25500000,trigger:'Awal pekerjaan',threshold:0},{name:'Termin 2',percent:30,amount:15300000,trigger:'Saat progres pekerjaan mencapai 80%',threshold:80},{name:'Pelunasan',percent:20,amount:10200000,trigger:'Saat pekerjaan selesai 100%',threshold:100}];
+ const paymentPanel=document.createElement('div');paymentPanel.className='panel';paymentPanel.style.marginTop='16px';
+ paymentPanel.innerHTML='<h3>Rencana Pembayaran Termin</h3><p class="sub">Pengingat jadwal pembayaran berdasarkan tahapan progres pekerjaan.</p>'+milestones.map((m,i)=>{
+  const cumulative=[25500000,40800000,51000000][i],paid=paidTotal>=cumulative,triggered=i===0||projectProgress>=m.threshold,waiting=!paid&&!triggered;
+  const status=paid?'Sudah dibayar':triggered?'Tagihan jatuh tempo sesuai termin':'Belum jatuh tempo';
+  const color=paid?'#287653':triggered?'#a66a13':'#64748b';
+  return '<div class="cash-analysis-line" style="align-items:flex-start"><span><b>'+m.name+' · '+m.percent+'%</b><br><small>'+m.trigger+'</small><br><small style="color:'+color+'">'+status+'</small></span><b>'+money(m.amount)+'</b></div>';
+ }).join('')+'<p class="sub" style="margin-top:10px">Progres aktual saat ini: '+projectProgress.toFixed(1)+'%. Pembayaran diterima tercatat: '+money(paidTotal)+'. Nilai termin mengikuti rencana kontrak Rp51.000.000.</p>';
+ summary.append(paymentPanel);
  // Kurva S berada paling atas dan menggunakan lebar penuh.
  const curvePanel=document.querySelector('#overviewView .curve-wide')?.cloneNode(true);
  if(curvePanel){curvePanel.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));curvePanel.style.width='100%';summary.append(curvePanel)}
