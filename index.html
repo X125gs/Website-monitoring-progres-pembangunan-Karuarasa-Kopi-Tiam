@@ -86,7 +86,7 @@ button,.tab,.btn{min-height:42px}
 <nav class="tabs hidden" id="ownerTabs"><button class="tab active" data-owner-tab="summary">Ringkasan Pekerjaan</button><button class="tab" data-owner-tab="docs">Dokumentasi Lapangan</button></nav>
 <section id="ownerView" class="hidden"><div id="ownerSummaryView"></div><div id="ownerCurveView" class="hidden"></div><div id="ownerScheduleView" class="hidden"></div><div id="ownerDocsView" class="hidden"></div></section>
 <section id="overviewView"><div id="ownerLatestPhoto" class="panel hidden" style="margin:0 0 14px"><h3>Dokumentasi Terbaru</h3><p class="sub">Foto terakhir yang diunggah oleh admin.</p><div id="ownerLatestPhotoContent"></div></div><h3 class="section-heading">Ringkasan Proyek</h3>
-<div class="panel curve-wide"><h3>Kurva S: target vs aktual</h3><p class="sub">Kurva lebar mengikuti rentang Time Schedule. Target dihitung dari jadwal setiap item; aktual mengikuti akumulasi laporan progress berdasarkan tanggal.</p><div id="sCurveOverview"></div><div class="legend"><span><i class="plan-dot"></i> Target rencana</span><span><i class="actual-dot"></i> Aktual</span></div></div>
+<div class="panel curve-wide"><h3>Kurva S — Perkembangan Proyek</h3><p class="sub">Perbandingan rencana dan perkembangan aktual berdasarkan laporan progress Admin.</p><div class="legend"><span><i class="plan-dot"></i> Rencana</span><span><i class="actual-dot"></i> Aktual</span></div><div id="sCurveOverview"></div></div>
 <div class="stats">
  <div class="stat"><small>Progress aktual tertimbang</small><strong id="overallProgress">0%</strong></div>
  <div class="stat"><small>Progress rencana (berdasarkan Time Schedule hari ini)</small><strong id="plannedProgress">0%</strong></div>
@@ -323,8 +323,13 @@ function renderSCurve(){
   }
   return d;
  };
- let actualPath=smoothPath(actual);
- // Tampilkan titik pada tanggal laporan Admin agar setiap update aktual terlihat eksplisit.
+ // Aktual berhenti pada laporan terakhir. Bagian setelahnya berupa garis putus-putus agar Owner tahu belum ada laporan baru.
+ let lastReport=reports.map(r=>r.date).filter(Boolean).sort().at(-1)||'';
+ let lastActualIdx=lastReport?Math.max(0,Math.min(dates.length-1,dates.indexOf(lastReport)>=0?dates.indexOf(lastReport):(lastReport<dates[0]?0:dates.length-1))):0;
+ let actualObserved=reports.length>0;
+ let actualObservedPath=actualObserved?smoothPath(actual.slice(0,lastActualIdx+1)):'';
+ let lastActualValue=actual[lastActualIdx]||0;
+ let actualForecastPath=actualObserved&&lastActualIdx<dates.length-1?`M${X(lastActualIdx).toFixed(1)},${Y(lastActualValue).toFixed(1)} L${X(dates.length-1).toFixed(1)},${Y(lastActualValue).toFixed(1)}`:'';
  let reportDates=[...new Set(reports.map(r=>r.date).filter(d=>dates.includes(d)))].sort();
  let actualPoints=reportDates.map(d=>{let i=dates.indexOf(d),v=actual[i];return `<circle cx="${X(i)}" cy="${Y(v)}" r="6" fill="#287653" stroke="#fff" stroke-width="2"><title>Aktual ${formatID(d)}: ${v.toFixed(1)}%</title></circle>`}).join('');
  let planPoints=dates.filter((d,i)=>i%3===0||i===dates.length-1).map(d=>{let i=dates.indexOf(d);return `<circle cx="${X(i)}" cy="${Y(plan[i])}" r="4" fill="#2874c5" stroke="#fff" stroke-width="1.5"/>`}).join('');
@@ -335,8 +340,8 @@ function renderSCurve(){
  let statusLabel=deviation < -5?'Tertinggal dari rencana':deviation > 5?'Lebih cepat dari rencana':'Sesuai rencana';
  let statusColor=deviation < -5?'#b45309':deviation > 5?'#287653':'#2563a6';
  let statusPanel=`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:10px 0 14px;padding:12px 14px;border:1px solid #e5e9e7;border-radius:12px;background:#fbfcfb"><div style="flex:1;min-width:150px"><small style="display:block;color:#718078">Kondisi proyek saat ini</small><b style="color:${statusColor};font-size:15px">${statusLabel}</b></div><div><small style="display:block;color:#718078">Rencana</small><b>${curPlan.toFixed(1)}%</b></div><div><small style="display:block;color:#718078">Aktual</small><b>${curActual.toFixed(1)}%</b></div><div><small style="display:block;color:#718078">Selisih</small><b style="color:${statusColor}">${deviation>=0?'+':''}${deviation.toFixed(1)}%</b></div></div>`;
- let svg=`<div class="chart-scroll"><svg class="progress-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva S target rencana dan aktual"><rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="#fbfcfb"/>${grid}<path d="${path(plan)}" fill="none" stroke="#2874c5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${planPoints}<path d="${actualPath}" fill="none" stroke="#287653" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${actualPoints}${ticks}<line x1="${X(todayIdx)}" y1="${T}" x2="${X(todayIdx)}" y2="${H-B}" stroke="#64748b" stroke-dasharray="4 4"/><text x="${W-R}" y="${Y(100)-6}" text-anchor="end" fill="#2874c5" font-size="10">Deadline 20 Jan 2027</text></svg></div><div class="status-note">Per ${formatID(today)}: target ${curPlan.toFixed(1)}% · aktual ${curActual.toFixed(1)}% · selisih ${(curActual-curPlan>=0?'+':'')+(curActual-curPlan).toFixed(1)}%. Biru: rencana kumulatif · Hijau: aktual kumulatif. Titik hijau menandai tanggal laporan Admin. Jika belum ada laporan baru, grafik mempertahankan nilai aktual terakhir—bukan membuat progress perkiraan.</div>`;
- $('sCurveOverview').innerHTML=statusPanel+svg;$('sCurveSchedule').innerHTML=statusPanel+svg;
+ let svg=`<div class="chart-scroll"><svg class="progress-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva S target rencana dan aktual"><rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="#fbfcfb"/>${grid}<path d="${smoothPath(plan)}" fill="none" stroke="#2874c5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${planPoints}<path d="${actualObservedPath}" fill="none" stroke="#287653" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="${actualForecastPath}" fill="none" stroke="#287653" stroke-width="3" stroke-dasharray="9 8" stroke-linecap="round"/>${actualPoints}${actualObserved&&lastActualIdx<dates.length-1?`<text x="${Math.min(W-R-4,X(lastActualIdx)+12)}" y="${Math.max(T+14,Y(lastActualValue)-14)}" fill="#287653" font-size="12">Aktual terakhir</text><text x="${W-R-4}" y="${Math.max(T+28,Y(lastActualValue)-14)}" text-anchor="end" fill="#287653" font-size="12">Belum ada laporan</text>`:''}${ticks}<line x1="${X(todayIdx)}" y1="${T}" x2="${X(todayIdx)}" y2="${H-B}" stroke="#64748b" stroke-dasharray="4 4"/></svg></div><div class="status-note">Garis biru menunjukkan rencana kumulatif. Garis hijau menunjukkan aktual dari laporan Admin; titik hijau menandai tanggal laporan. Garis hijau putus-putus berarti belum ada laporan baru setelah titik aktual terakhir.</div>`;
+ $('sCurveOverview').innerHTML=svg;$('sCurveSchedule').innerHTML=svg;
 }
 function renderDailySchedule(){
  let body=$('dailyScheduleBody');if(!body)return;let rows=[];
