@@ -168,3 +168,7 @@ DROP POLICY IF EXISTS v41_admin_read_expenses ON public.karuarasa_expenses;
 CREATE POLICY v41_admin_read_expenses ON public.karuarasa_expenses
 FOR SELECT TO authenticated
 USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+
+-- Refresh PostgREST schema cache so the new expense columns are recognized immediately.
+NOTIFY pgrst, 'reload schema';
