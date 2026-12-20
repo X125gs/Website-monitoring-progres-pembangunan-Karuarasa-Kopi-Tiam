@@ -425,7 +425,7 @@ function syncOwnerViews(){
  const curvePanel=document.querySelector('#overviewView .curve-wide')?.cloneNode(true);
  if(curvePanel){curvePanel.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));curvePanel.style.width='100%';summary.append(curvePanel)}
  // Enam foto dokumentasi terbaru berada tepat di bawah Kurva S.
- const recent=[...records].sort((a,b)=>(Number(b.createdAt||0)-Number(a.createdAt||0))||(b.date||'').localeCompare(a.date||'')).slice(0,6);
+ const recent=([...records].sort((a,b)=>{const ta=Number(String(a.file_path||'').match(/^(\\d{13})_/)?.[1]||0),tb=Number(String(b.file_path||'').match(/^(\\d{13})_/)?.[1]||0);return (tb-ta)||(Number(b.createdAt||0)-Number(a.createdAt||0))||(b.date||'').localeCompare(a.date||'')})).slice(0,6);
  const recentPanel=document.createElement('div');recentPanel.className='panel';recentPanel.style.marginTop='16px';
  recentPanel.innerHTML='<h3>6 Foto Terbaru</h3><p class="sub">Dokumentasi lapangan terbaru yang diunggah Admin.</p><div class="gallery" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="ownerRecentPhotos"></div>';
  const recentGrid=recentPanel.querySelector('#ownerRecentPhotos');
