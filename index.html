@@ -83,7 +83,7 @@ button,.tab,.btn{min-height:42px}
 <section class="hero"><div><h2>Monitoring Proyek Karuarasa</h2><p>Dokumentasi pekerjaan, progres lapangan, dan kontrol anggaran.</p></div><div id="heroContractValue"><div class="amount">Ringkasan proyek</div><small>Monitoring progres pekerjaan</small></div></section>
 <section class="stats"><div class="stat hidden" id="topContractStat"><small>Nilai kontrak</small><strong id="topContractAmount">Rp0</strong></div><div class="stat"><small>Item RAB</small><strong>37 item</strong></div><div class="stat"><small>Foto tersimpan</small><strong id="photoCount">0</strong></div><div class="stat"><small>Lingkup pekerjaan</small><strong>2 lingkup</strong></div></section>
 <nav class="tabs hidden" id="tabs"><button class="tab active" data-tab="overview">Monitoring Pekerjaan</button><button class="tab" data-tab="report">Laporan Progress</button><button class="tab" data-tab="schedule">Time Schedule</button><button class="tab" data-tab="docs">Dokumentasi</button><button class="tab" data-tab="rab">Daftar Pekerjaan</button><button class="tab" data-tab="expenses">Biaya & Profit</button></nav>
-<nav class="tabs hidden" id="ownerTabs"><button class="tab active" data-owner-tab="summary">Ringkasan Pekerjaan</button><button class="tab" data-owner-tab="curve">Kurva S: Target vs Aktual</button><button class="tab" data-owner-tab="schedule">Time Schedule Harian</button><button class="tab" data-owner-tab="docs">Dokumentasi Lapangan</button></nav>
+<nav class="tabs hidden" id="ownerTabs"><button class="tab active" data-owner-tab="summary">Ringkasan Pekerjaan</button><button class="tab" data-owner-tab="docs">Dokumentasi Lapangan</button></nav>
 <section id="ownerView" class="hidden"><div id="ownerSummaryView"></div><div id="ownerCurveView" class="hidden"></div><div id="ownerScheduleView" class="hidden"></div><div id="ownerDocsView" class="hidden"></div></section>
 <section id="overviewView"><div id="ownerLatestPhoto" class="panel hidden" style="margin:0 0 14px"><h3>Dokumentasi Terbaru</h3><p class="sub">Foto terakhir yang diunggah oleh admin.</p><div id="ownerLatestPhotoContent"></div></div><h3 class="section-heading">Ringkasan Proyek</h3>
 <div class="panel curve-wide"><h3>Kurva S: target vs aktual</h3><p class="sub">Kurva lebar mengikuti rentang Time Schedule. Target dihitung dari jadwal setiap item; aktual mengikuti akumulasi laporan progress berdasarkan tanggal.</p><div id="sCurveOverview"></div><div class="legend"><span><i class="plan-dot"></i> Target rencana</span><span><i class="actual-dot"></i> Aktual</span></div></div>
@@ -417,19 +417,29 @@ function openPhoto(src){let modal=document.createElement('div');modal.className=
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>{if(currentRole!=='admin'||!adminSession){alert('Login Admin diperlukan.');return;}showAdminTab(b.dataset.tab);if(b.dataset.tab==='schedule'){renderSchedule();renderDailySchedule();renderSCurve()}if(b.dataset.tab==='overview')renderOverview();if(b.dataset.tab==='rab')renderRab();});
 function syncOwnerViews(){
- const summary=$('ownerSummaryView'),curve=$('ownerCurveView'),sched=$('ownerScheduleView'),docs=$('ownerDocsView');
+ const summary=$('ownerSummaryView');
  if(!summary)return;
  summary.innerHTML='';
  const title=document.createElement('h3');title.className='section-heading';title.textContent='Ringkasan pekerjaan';summary.append(title);
- // Kartu progres Owner memakai perhitungan tertimbang yang sama dengan dashboard Admin.
+ // Kurva S berada paling atas dan menggunakan lebar penuh.
+ const curvePanel=document.querySelector('#overviewView .curve-wide')?.cloneNode(true);
+ if(curvePanel){curvePanel.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));curvePanel.style.width='100%';summary.append(curvePanel)}
+ // Enam foto dokumentasi terbaru berada tepat di bawah Kurva S.
+ const recent=[...records].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);
+ const recentPanel=document.createElement('div');recentPanel.className='panel';recentPanel.style.marginTop='16px';
+ recentPanel.innerHTML='<h3>6 Foto Terbaru</h3><p class="sub">Dokumentasi lapangan terbaru yang diunggah Admin.</p><div class="gallery" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="ownerRecentPhotos"></div>';
+ const recentGrid=recentPanel.querySelector('#ownerRecentPhotos');
+ if(!recent.length)recentGrid.innerHTML='<div class="empty">Belum ada dokumentasi yang tersimpan.</div>';
+ else recent.forEach(r=>{const url=r.url,el=document.createElement('article');el.className='photo';el.innerHTML=`<img src="${url}" alt="Dokumentasi ${escapeHTML(r.job)}"><div class="meta"><b>${escapeHTML(r.job)}</b><small>${escapeHTML(r.scope)} · ${escapeHTML(r.date)}</small><span class="tag">${escapeHTML(r.stage)}</span></div>`;el.querySelector('img').onclick=()=>openPhoto(url);recentGrid.append(el)});
+ summary.append(recentPanel);
+ // Kartu progres dan tabel 37 item ditempatkan setelah enam foto terbaru.
  const asOf=localISODate(),actual=weightedProgress(asOf),plan=weightedPlan(asOf),variance=actual-plan;
  const metrics=document.createElement('div');metrics.className='stats owner-progress-stats';
  metrics.innerHTML=`<div class="stat"><small>Progress aktual tertimbang</small><strong>${actual.toFixed(1)}%</strong></div><div class="stat"><small>Progress rencana (berdasarkan Time Schedule hari ini)</small><strong>${plan.toFixed(1)}%</strong></div><div class="stat"><small>Selisih progres</small><strong class="${variance>=0?'ahead':'lagging'}">${variance>=0?'+':''}${variance.toFixed(1)}%</strong></div>`;
  summary.append(metrics);
- // Owner hanya melihat progres fisik; jangan tampilkan nilai kontrak atau nominal per lingkup.
- const jobs=$('itemProgressStatus')?.closest('.panel')?.cloneNode(true);if(jobs){jobs.removeAttribute('id');jobs.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));jobs.querySelectorAll('.status-note').forEach(e=>e.textContent='Target berasal dari Time Schedule, sedangkan aktual berasal dari laporan progress Admin.');summary.append(jobs)}
- curve.innerHTML='';const curvePanel=document.querySelector('#overviewView .curve-wide')?.cloneNode(true);if(curvePanel){curvePanel.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));curve.append(curvePanel)}
- sched.innerHTML='';const schedulePanel=document.querySelector('#scheduleView .panel')?.cloneNode(true);if(schedulePanel){schedulePanel.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));sched.append(schedulePanel)}
+ const jobs=$('itemProgressStatus')?.closest('.panel')?.cloneNode(true);
+ if(jobs){jobs.removeAttribute('id');jobs.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));jobs.querySelectorAll('.status-note').forEach(e=>e.textContent='Target berasal dari Time Schedule, sedangkan aktual berasal dari laporan progress Admin.');summary.append(jobs)}
+ $('ownerCurveView').innerHTML='';$('ownerScheduleView').innerHTML='';
  renderOwnerGallery();
 }
 function renderOwnerGallery(){
