@@ -200,7 +200,7 @@ async function loadProjectData(){
   adminAmounts={};amountRows.forEach(x=>adminAmounts[x.rab_no]=Number(x.amount||0));
   const {data:cash,error:cashError}=await supabaseClient.from('karuarasa_expenses').select('*').order('expense_date',{ascending:false});
   if(cashError)throw cashError;
-  expenses=(cash||[]).map(x=>({id:x.id,date:x.expense_date,type:'out',description:x.description,amount:Number(x.amount||0),note:''}));
+  expenses=(cash||[]).map(x=>({id:x.id,date:x.expense_date,type:x.type||'out',category:x.category||'',description:x.description,amount:Number(x.amount||0),note:x.note||''}));
  }
  cloudReady=true;
 }
@@ -243,6 +243,7 @@ $('reportProgress').addEventListener('input',updateProgressPreview);
 $('reportProgressRange').addEventListener('input',()=>{$('reportProgress').value=$('reportProgressRange').value;updateProgressPreview()});
 
 function earnedValueFor(items,dateStr=latestReportDate()){return items.reduce((sum,x)=>{const idx=data.indexOf(x)+1;return sum+(Number(adminAmounts[idx]||0)*latestActualForJob(x[1],dateStr)/100)},0)}
+function renderRab(){if(!adminSession)return;const rows=data.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHTML(x[0])+'</td><td>'+escapeHTML(x[1])+'</td><td>'+escapeHTML(x[2])+'</td><td>'+escapeHTML(x[3])+'</td><td>'+money(Number(adminAmounts[i+1]||0))+'</td></tr>').join('');$('rabBody').innerHTML=rows;}
 function renderExpenses(){
  const incoming=expenses.filter(x=>x.type==='in').reduce((sum,x)=>sum+Number(x.amount||0),0);
  const outgoing=expenses.filter(x=>x.type!=='in').reduce((sum,x)=>sum+Number(x.amount||0),0);
@@ -258,7 +259,7 @@ function renderExpenses(){
  }).join(''):'<tr><td colspan="6">Belum ada transaksi kas tercatat.</td></tr>';
  $('cashBody').querySelectorAll('[data-delete-cash]').forEach(btn=>btn.onclick=()=>{
   if(!confirm('Hapus transaksi kas ini?'))return;
-  expenses=expenses.filter(x=>String(x.id)!==btn.dataset.deleteCash);saveProjectData();renderExpenses();
+  (async()=>{const {error}=await supabaseClient.from('karuarasa_expenses').delete().eq('id',btn.dataset.deleteCash);if(error){alert('Gagal menghapus: '+error.message);return;}expenses=expenses.filter(x=>String(x.id)!==btn.dataset.deleteCash);renderExpenses();})();
  });
 }
 $('cashDate').value=localISODate();
@@ -272,8 +273,7 @@ $('saveCashTransaction').onclick=()=>{
  const date=$('cashDate').value,type=$('cashType').value,description=$('cashDescription').value.trim(),amount=Number($('cashAmount').value);
  if(!date||!Number.isFinite(amount)||amount<=0){alert('Lengkapi tanggal dan nominal transaksi yang valid.');return;}
  if(type==='in'&&!description){alert('Isi keterangan uang masuk.');return;}
- expenses.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date,type,category:type==='out'?$('cashCategory').value:'',description,amount:Math.round(amount),note:$('cashNote').value.trim(),createdAt:new Date().toISOString()});
- saveProjectData();$('cashDescription').value='';$('cashAmount').value='';$('cashNote').value='';renderExpenses();alert('Transaksi kas berhasil dicatat.');
+ (async()=>{const row={expense_date:date,type,category:type==='out'?$('cashCategory').value:'',description,amount:Math.round(amount),note:$('cashNote').value.trim()};const {data:created,error}=await supabaseClient.from('karuarasa_expenses').insert(row).select().single();if(error){alert('Gagal menyimpan transaksi: '+error.message);return;}expenses.unshift({id:created.id,date:created.expense_date,type:created.type,category:created.category,description:created.description,amount:Number(created.amount),note:created.note});$('cashDescription').value='';$('cashAmount').value='';$('cashNote').value='';renderExpenses();alert('Transaksi kas berhasil dicatat.');})();
 };
 $('cashFilterType').addEventListener('change',renderExpenses);
 $('cashSearch').addEventListener('input',renderExpenses);
@@ -378,7 +378,7 @@ $('saveReport').onclick=async()=>{
  const reportDate=$('reportDate').value||localISODate();let total=prev+delta;
  $('saveReport').disabled=true;$('saveReport').textContent='Menyimpan...';
  try{
-  if(delta>0){reports.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date:reportDate,createdAt:Date.now(),scope:$('reportScope').value,job,previousProgress:prev,dailyProgress:delta,totalProgress:total,progress:total,weather:$('reportWeather').value,note:$('reportNote').value.trim()});saveProjectData();}
+  if(delta>0){const itemNo=data.findIndex(x=>x[1]===job);const payload={report_date:reportDate,scope:$('reportScope').value,job,previous_progress:prev,daily_progress:delta,actual_percent:total,target_percent:plannedItemPct(data[itemNo],reportDate),weather:$('reportWeather').value,note:$('reportNote').value.trim()};const {error}=await supabaseClient.from('karuarasa_progress').insert(payload);if(error)throw error;}
   const photoCount=await persistSelectedPhotos();
   if(delta>0){$('reportProgress').value='';$('reportProgressRange').value='0';$('reportWeather').value='';$('reportNote').value='';}
   renderReports();renderSchedule();renderDailySchedule();renderOverview();fillReportJobs();updateProgressPreview();await refresh();
@@ -541,7 +541,7 @@ let currentRole='owner';
 function setRole(role){currentRole=role;const isOwner=role==='owner';$('resetDataAdmin').classList.toggle('hidden',isOwner);$('roleLabel').textContent=isOwner?'Mode Owner':'Mode Admin';$('switchOwner').textContent=isOwner?'Masuk Admin':'Keluar Admin';$('switchOwner').setAttribute('aria-label',isOwner?'Masuk ke Mode Admin':'Keluar dari Mode Admin');$('tabs').classList.toggle('hidden',isOwner);$('ownerTabs').classList.toggle('hidden',!isOwner);['overviewView','reportView','scheduleView','docsView','rabView','expensesView'].forEach(id=>$(id)?.classList.toggle('hidden',isOwner));$('ownerView').classList.toggle('hidden',!isOwner);$('heroContractValue').classList.toggle('hidden',isOwner);$('topContractStat').classList.toggle('hidden',isOwner);$('financeStats').classList.toggle('hidden',isOwner);if(isOwner){syncOwnerViews();showOwnerTab('summary')}else{showAdminTab('overview')}}
 function showOwnerTab(tab){['summary','curve','schedule','docs'].forEach(k=>{$('owner'+({summary:'Summary',curve:'Curve',schedule:'Schedule',docs:'Docs'}[k])+'View').classList.toggle('hidden',k!==tab)});document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.ownerTab===tab));syncOwnerViews()}
 function showAdminTab(tab){document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','report','schedule','docs','rab','expenses'].forEach(k=>$(k+'View')?.classList.toggle('hidden',k!==tab));if(tab==='expenses')renderExpenses()}
-$('switchOwner').onclick=async()=>{if(currentRole==='admin'){setRole('owner');return;}const entered=prompt('Masukkan sandi Admin:');if(entered===null)return;try{const bytes=new TextEncoder().encode(entered);const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hash==='d385d49113f9c8e19d18ca1c9abf466b75ce138465cf81809674c4c05998ba3f'){setRole('admin');}else{alert('Sandi Admin salah.');}}catch(err){alert('Pemeriksaan sandi memerlukan browser modern dan koneksi HTTPS.');}};document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.onclick=()=>showOwnerTab(b.dataset.ownerTab));
+$('switchOwner').onclick=async()=>{if(currentRole==='admin'){await supabaseClient.auth.signOut();adminSession=null;adminAmounts={};expenses=[];setRole('owner');await loadProjectData();await refresh();return;}const email=prompt('Email Admin Supabase:');if(!email)return;const password=prompt('Password Admin:');if(!password)return;try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;const session=data.session;if(session?.user?.app_metadata?.role!=='admin'){await supabaseClient.auth.signOut();throw Error('Akun ini belum memiliki role admin.');}adminSession=session;await loadProjectData();setRole('admin');renderRab();renderExpenses();renderOverview();await refresh();}catch(err){adminSession=null;alert('Login Admin gagal: '+err.message);}};document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.onclick=()=>showOwnerTab(b.dataset.ownerTab));
 function setCloudStatus(message,error=false){let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 12px;border-radius:9px;background:#123f35;color:white;font:12px system-ui';document.body.append(el)}el.textContent=message;el.style.background=error?'#9b332c':'#123f35'}
 setInterval(async()=>{try{await loadProjectData();await refresh();if(currentRole==='admin')renderExpenses();setCloudStatus('Tersinkronisasi')}catch(e){setCloudStatus('Sinkronisasi gagal',true)}},20000);
 $('rabBody').innerHTML='';setRole('owner');
