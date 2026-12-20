@@ -146,6 +146,7 @@ button,.tab,.btn{min-height:42px}
   <div class="stat"><small>Biaya keluar vs nilai kontrak</small><strong id="cashBudgetUse">0%</strong></div>
   <div class="stat"><small>Estimasi laba proyek</small><strong id="cashProfitEstimate">Menunggu data</strong></div>
  </div>
+ <div class="panel" id="adminPaymentReminder" style="margin-top:16px"><h3>Pengingat Penagihan Termin</h3><p class="sub">Panel Admin untuk memantau kapan tagihan dapat diajukan berdasarkan penyelesaian pekerjaan lapangan.</p><div id="adminPaymentReminderBody"></div></div>
  <div class="monitoring-stack" style="margin:16px 0">
   <div class="panel"><h3>Cash Flow Proyek</h3><p class="sub">Ringkasan uang masuk dan keluar per bulan berdasarkan transaksi yang dicatat.</p><div id="cashFlowChart" class="cash-flow-chart"></div></div>
   <div class="panel"><h3>Kontrol Anggaran & Proyeksi</h3><p class="sub">Biaya aktual dibandingkan nilai kontrak/RAB, serta estimasi biaya penyelesaian berdasarkan rasio biaya terhadap nilai pekerjaan terlaksana.</p><div id="cashBudgetAnalysis" class="summary-list"></div><div id="cashForecastAnalysis" class="summary-list" style="margin-top:12px"></div></div>
@@ -283,6 +284,23 @@ function renderExpenses(){
  $('cashReceivable').textContent=money(receivable);$('cashEarned').textContent=money(Math.round(earned));$('cashBudgetUse').textContent=budgetUse.toFixed(1)+'%';
  const hasEstimate=earned>0&&outgoing>0,estimatedCost=hasEstimate?outgoing/earned*contract:null,forecastRemaining=hasEstimate?Math.max(0,estimatedCost-outgoing):null,estimatedProfit=hasEstimate?contract-estimatedCost:null;
  $('cashProfitEstimate').textContent=hasEstimate?money(Math.round(estimatedProfit)):'Menunggu data';
+ const coreMilestoneIndexes=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,21,22,31,32,34,35];
+ const coreMilestoneJobs=coreMilestoneIndexes.map(i=>data[i]).filter(Boolean);
+ const coreDone=coreMilestoneJobs.length===coreMilestoneIndexes.length&&coreMilestoneJobs.every(x=>latestActualForJob(x[1],asOf)>=99.999);
+ const allDone=data.length===37&&data.every(x=>latestActualForJob(x[1],asOf)>=99.999);
+ const paidTotal=incoming;
+ const milestones=[
+  {name:'DP / Tahap 1',percent:50,amount:25500000,cumulative:25500000,trigger:'Sesuai kesepakatan awal pekerjaan',ready:true},
+  {name:'Termin 2',percent:30,amount:15300000,cumulative:40800000,trigger:'Setelah struktur, dinding, atap, plesteran, acian, lantai, serta rangka dan papan gypsum partisi utama selesai',ready:coreDone},
+  {name:'Pelunasan',percent:20,amount:10200000,cumulative:51000000,trigger:'Setelah seluruh 37 item pekerjaan selesai 100%',ready:allDone}
+ ];
+ $('adminPaymentReminderBody').innerHTML=milestones.map(m=>{
+  const paid=paidTotal>=m.cumulative;
+  const status=paid?'Sudah dibayar':m.ready?'Siap ditagihkan':'Belum siap ditagihkan';
+  const color=paid?'#287653':m.ready?'#a66a13':'#64748b';
+  return '<div class="cash-analysis-line" style="align-items:flex-start"><span><b>'+m.name+' · '+m.percent+'%</b><br><small>'+m.trigger+'</small><br><small style="color:'+color+'">'+status+'</small></span><b>'+money(m.amount)+'</b></div>';
+ }).join('')+'<p class="sub" style="margin-top:10px">Progress aktual tertimbang: '+weightedProgress(asOf).toFixed(1)+'%. Pembayaran masuk tercatat: '+money(paidTotal)+'. Status termin 2 mengikuti penyelesaian item pekerjaan utama, bukan tanggal kalender.</p>';
+
  $('cashBudgetAnalysis').innerHTML=`
   <div class="cash-analysis-line"><span>Nilai kontrak / anggaran RAB</span><b>${money(contract)}</b></div>
   <div class="cash-analysis-line"><span>Biaya aktual tercatat</span><b>${money(outgoing)}</b></div>
@@ -499,18 +517,6 @@ function syncOwnerViews(){
  if(!summary)return;
  summary.innerHTML='';
  const title=document.createElement('h3');title.className='section-heading';title.textContent='Ringkasan pekerjaan';summary.append(title);
- // Jadwal termin pembayaran yang ditampilkan khusus pada halaman Owner.
- const projectProgress=weightedProgress(localISODate());
- const paidTotal=expenses.filter(x=>x.type==='in').reduce((sum,x)=>sum+Number(x.amount||0),0);
- const milestones=[{name:'DP / Tahap 1',percent:50,amount:25500000,trigger:'Awal pekerjaan',threshold:0},{name:'Termin 2',percent:30,amount:15300000,trigger:'Saat progres pekerjaan mencapai 80%',threshold:80},{name:'Pelunasan',percent:20,amount:10200000,trigger:'Saat pekerjaan selesai 100%',threshold:100}];
- const paymentPanel=document.createElement('div');paymentPanel.className='panel';paymentPanel.style.marginTop='16px';
- paymentPanel.innerHTML='<h3>Rencana Pembayaran Termin</h3><p class="sub">Pengingat jadwal pembayaran berdasarkan tahapan progres pekerjaan.</p>'+milestones.map((m,i)=>{
-  const cumulative=[25500000,40800000,51000000][i],paid=paidTotal>=cumulative,triggered=i===0||projectProgress>=m.threshold,waiting=!paid&&!triggered;
-  const status=paid?'Sudah dibayar':triggered?'Tagihan jatuh tempo sesuai termin':'Belum jatuh tempo';
-  const color=paid?'#287653':triggered?'#a66a13':'#64748b';
-  return '<div class="cash-analysis-line" style="align-items:flex-start"><span><b>'+m.name+' · '+m.percent+'%</b><br><small>'+m.trigger+'</small><br><small style="color:'+color+'">'+status+'</small></span><b>'+money(m.amount)+'</b></div>';
- }).join('')+'<p class="sub" style="margin-top:10px">Progres aktual saat ini: '+projectProgress.toFixed(1)+'%. Pembayaran diterima tercatat: '+money(paidTotal)+'. Nilai termin mengikuti rencana kontrak Rp51.000.000.</p>';
- summary.append(paymentPanel);
  // Kurva S berada paling atas dan menggunakan lebar penuh.
  const curvePanel=document.querySelector('#overviewView .curve-wide')?.cloneNode(true);
  if(curvePanel){curvePanel.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));curvePanel.style.width='100%';summary.append(curvePanel)}
