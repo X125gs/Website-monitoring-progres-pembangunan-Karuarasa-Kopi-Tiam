@@ -176,7 +176,7 @@ function initSupabase(){
  if(!window.supabase?.createClient)throw new Error('Supabase SDK gagal dimuat');
  const key=window.KARUARASA_SUPABASE_PUBLISHABLE_KEY||'';
  if(!key||key.includes('PASTE_'))throw new Error('Publishable Key belum dikonfigurasi');
- supabaseClient=window.supabase.createClient(window.KARUARASA_SUPABASE_URL,key);
+ supabaseClient=window.supabase.createClient(window.KARUARASA_SUPABASE_URL,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 }
 async function loadProjectData(){
  if(!supabaseClient)initSupabase();
@@ -206,7 +206,25 @@ async function loadProjectData(){
 }
 function saveProjectData(){/* V41: simpan langsung ke tabel Supabase terkait. */}
 function fillJobs(){fillReportJobs()}
-$('reportScope').addEventListener('change',()=>{fillJobs();updateProgressPreview()});fillJobs();$('reportDate').value=new Date().toISOString().slice(0,10);(async()=>{try{await loadProjectData();seedBaselineSchedule();fillReportJobs();updateProgressPreview();renderSchedule();renderDailySchedule();renderReports();renderOverview();await refresh();setCloudStatus('Data online tersambung')}catch(e){setCloudStatus('Koneksi gagal: '+e.message,true)}})();
+$('reportScope').addEventListener('change',()=>{fillJobs();updateProgressPreview()});fillJobs();$('reportDate').value=new Date().toISOString().slice(0,10);const ADMIN_IDLE_LIMIT=20*60*1000,ADMIN_ACTIVITY_KEY='karuarasa_admin_last_activity';
+function touchAdminActivity(){if(currentRole==='admin')localStorage.setItem(ADMIN_ACTIVITY_KEY,String(Date.now()))}
+['pointerdown','keydown','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,touchAdminActivity,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')touchAdminActivity()});
+window.addEventListener('pagehide',touchAdminActivity);
+setInterval(async()=>{if(currentRole!=='admin'||!adminSession)return;const last=Number(localStorage.getItem(ADMIN_ACTIVITY_KEY)||Date.now());if(Date.now()-last>=ADMIN_IDLE_LIMIT){await supabaseClient.auth.signOut();adminSession=null;localStorage.removeItem(ADMIN_ACTIVITY_KEY);adminAmounts={};expenses=[];setRole('owner');setCloudStatus('Sesi Admin berakhir setelah 20 menit tidak aktif');}},15000);
+(async()=>{try{
+ await loadProjectData();
+ const {data:authData,error:authError}=await supabaseClient.auth.getSession();
+ if(authError)throw authError;
+ const savedSession=authData?.session;
+ const lastActivity=Number(localStorage.getItem(ADMIN_ACTIVITY_KEY)||0);
+ if(savedSession?.user?.app_metadata?.role==='admin'&&lastActivity&&Date.now()-lastActivity<ADMIN_IDLE_LIMIT){
+  adminSession=savedSession;setRole('admin');renderRab();renderExpenses();renderOverview();
+ }else if(savedSession){
+  await supabaseClient.auth.signOut();localStorage.removeItem(ADMIN_ACTIVITY_KEY);
+ }
+ seedBaselineSchedule();fillReportJobs();updateProgressPreview();renderSchedule();renderDailySchedule();renderReports();renderOverview();await refresh();setCloudStatus(currentRole==='admin'?'Sesi Admin dipulihkan':'Data online tersambung');
+}catch(e){setCloudStatus('Koneksi gagal: '+e.message,true)}})();
 function addSelectedFiles(files){let incoming=[...files].filter(f=>f.type.startsWith('image/'));selected=[...selected,...incoming];renderSelectedPreviews();}
 function renderSelectedPreviews(){
  $('preview').innerHTML='';selected.forEach((f,i)=>{let wrap=document.createElement('span');wrap.className='preview-item';let img=document.createElement('img');img.src=URL.createObjectURL(f);img.alt=f.name;let rm=document.createElement('button');rm.className='remove-preview';rm.type='button';rm.textContent='×';rm.title='Hapus foto ini';rm.onclick=()=>{selected.splice(i,1);renderSelectedPreviews()};wrap.append(img,rm);$('preview').append(wrap)});
@@ -576,7 +594,7 @@ let currentRole='owner';
 function setRole(role){currentRole=role;const isOwner=role==='owner';$('resetDataAdmin').classList.toggle('hidden',isOwner);$('roleLabel').textContent=isOwner?'Mode Owner':'Mode Admin';$('switchOwner').textContent=isOwner?'Masuk Admin':'Keluar Admin';$('switchOwner').setAttribute('aria-label',isOwner?'Masuk ke Mode Admin':'Keluar dari Mode Admin');$('tabs').classList.toggle('hidden',isOwner);$('ownerTabs').classList.toggle('hidden',!isOwner);['overviewView','reportView','scheduleView','docsView','rabView','expensesView'].forEach(id=>$(id)?.classList.toggle('hidden',isOwner));$('ownerView').classList.toggle('hidden',!isOwner);$('heroContractValue').classList.toggle('hidden',isOwner);$('topContractStat').classList.toggle('hidden',isOwner);$('financeStats').classList.toggle('hidden',isOwner);$('scopeFinancialPanel').classList.toggle('hidden',isOwner);if(adminSession)$('topContractAmount').textContent=money(Object.values(adminAmounts).reduce((a,b)=>a+b,0));if(isOwner){$('contractValue').textContent='';$('earnedValue').textContent='';$('remainingValue').textContent='';$('scopeFinancials').textContent='';syncOwnerViews();showOwnerTab('summary')}else{showAdminTab('overview')}}
 function showOwnerTab(tab){['summary','curve','schedule','docs'].forEach(k=>{$('owner'+({summary:'Summary',curve:'Curve',schedule:'Schedule',docs:'Docs'}[k])+'View').classList.toggle('hidden',k!==tab)});document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.ownerTab===tab));syncOwnerViews()}
 function showAdminTab(tab){document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','report','schedule','docs','rab','expenses'].forEach(k=>$(k+'View')?.classList.toggle('hidden',k!==tab));if(tab==='expenses')renderExpenses()}
-$('switchOwner').onclick=async()=>{if(currentRole==='admin'){await supabaseClient.auth.signOut();adminSession=null;adminAmounts={};expenses=[];setRole('owner');await loadProjectData();await refresh();return;}const email='tonisugiart07@gmail.com';const password=prompt('Password Admin:');if(!password)return;try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;const session=data.session;if(session?.user?.app_metadata?.role!=='admin'){await supabaseClient.auth.signOut();throw Error('Akun ini belum memiliki role admin.');}adminSession=session;await loadProjectData();setRole('admin');renderRab();renderExpenses();renderOverview();await refresh();}catch(err){adminSession=null;alert('Login Admin gagal: '+err.message);}};document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.onclick=()=>showOwnerTab(b.dataset.ownerTab));
+$('switchOwner').onclick=async()=>{if(currentRole==='admin'){await supabaseClient.auth.signOut();adminSession=null;localStorage.removeItem(ADMIN_ACTIVITY_KEY);adminAmounts={};expenses=[];setRole('owner');await loadProjectData();await refresh();return;}const email='tonisugiart07@gmail.com';const password=prompt('Password Admin:');if(!password)return;try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;const session=data.session;if(session?.user?.app_metadata?.role!=='admin'){await supabaseClient.auth.signOut();throw Error('Akun ini belum memiliki role admin.');}adminSession=session;localStorage.setItem(ADMIN_ACTIVITY_KEY,String(Date.now()));await loadProjectData();setRole('admin');renderRab();renderExpenses();renderOverview();await refresh();}catch(err){adminSession=null;alert('Login Admin gagal: '+err.message);}};document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.onclick=()=>showOwnerTab(b.dataset.ownerTab));
 function setCloudStatus(message,error=false){let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 12px;border-radius:9px;background:#123f35;color:white;font:12px system-ui';document.body.append(el)}el.textContent=message;el.style.background=error?'#9b332c':'#123f35'}
 setInterval(async()=>{try{await loadProjectData();await refresh();if(currentRole==='admin')renderExpenses();setCloudStatus('Tersinkronisasi')}catch(e){setCloudStatus('Sinkronisasi gagal',true)}},20000);
 $('rabBody').innerHTML='';setRole('owner');
