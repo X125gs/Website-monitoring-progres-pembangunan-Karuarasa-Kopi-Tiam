@@ -171,8 +171,39 @@ const data=[
 const $=id=>document.getElementById(id);let selected=[];const owner=false;let records=[];let reports=[];let schedules={};let complaints=[];const money=n=>'Rp'+n.toLocaleString('id-ID');const baselineDates=[['2027-01-01','2027-01-01'],['2027-01-02','2027-01-02'],['2027-01-04','2027-01-04'],['2027-01-05','2027-01-05'],['2027-01-04','2027-01-05'],['2027-01-04','2027-01-05'],['2027-01-06','2027-01-06'],['2027-01-07','2027-01-07'],['2027-01-06','2027-01-07'],['2027-01-06','2027-01-07'],['2027-01-08','2027-01-08'],['2027-01-09','2027-01-09'],['2027-01-08','2027-01-09'],['2027-01-09','2027-01-09'],['2027-01-13','2027-01-13'],['2027-01-14','2027-01-14'],['2027-01-14','2027-01-14'],['2027-01-11','2027-01-12'],['2027-01-11','2027-01-12'],['2027-01-20','2027-01-20'],['2027-01-15','2027-01-15'],['2027-01-16','2027-01-16'],['2027-01-16','2027-01-16'],['2027-01-19','2027-01-19'],['2027-01-19','2027-01-19'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2026-12-28','2026-12-28'],['2026-12-29','2026-12-30'],['2026-12-31','2026-12-31'],['2026-12-22','2026-12-22'],['2026-12-23','2026-12-24'],['2026-12-25','2026-12-25']];
 const projectStart='2026-12-21',projectDeadline='2027-01-20';
 
-let expenses=[];let cloudReady=false;
-async function loadProjectData(){const r=await fetch('/.netlify/functions/project-data',{cache:'no-store'});if(!r.ok)throw new Error('Gagal memuat data online');const d=await r.json();reports=d.reports||[];schedules=d.schedules||{};complaints=d.complaints||[];expenses=Array.isArray(d.expenses)?d.expenses:[];reports=reports.map((x,i)=>({...x,createdAt:Number(x.createdAt||i+1),totalProgress:Number(x.totalProgress??x.progress??0)}));cloudReady=true;}
+let expenses=[];let cloudReady=false;let supabaseClient=null;let adminAmounts={};let adminSession=null;
+function initSupabase(){
+ if(!window.supabase?.createClient)throw new Error('Supabase SDK gagal dimuat');
+ const key=window.KARUARASA_SUPABASE_PUBLISHABLE_KEY||'';
+ if(!key||key.includes('PASTE_'))throw new Error('Publishable Key belum dikonfigurasi');
+ supabaseClient=window.supabase.createClient(window.KARUARASA_SUPABASE_URL,key);
+}
+async function loadProjectData(){
+ if(!supabaseClient)initSupabase();
+ const {data:items,error:itemError}=await supabaseClient.from('karuarasa_work_items')
+  .select('rab_no,scope,item_name,volume,unit,weight,start_date,end_date').order('rab_no');
+ if(itemError)throw itemError;
+ if(!items||items.length!==37)throw new Error('Data pekerjaan Supabase tidak lengkap: ditemukan '+(items?.length||0)+' dari 37 item');
+ data=items.map(x=>[x.scope,x.item_name,String(x.volume??''),x.unit,Number(x.weight||0)]);
+ schedules={};items.forEach(x=>{schedules[x.item_name]={start:x.start_date||baselineDates[x.rab_no-1]?.[0],end:x.end_date||baselineDates[x.rab_no-1]?.[1]};});
+ const {data:pr,error:prError}=await supabaseClient.from('karuarasa_progress')
+  .select('work_item_id,report_date,target_percent,actual_percent,scope,job,previous_progress,daily_progress,weather,note,created_at').order('report_date');
+ if(prError)throw prError;
+ reports=(pr||[]).map((x,i)=>({id:String(x.work_item_id||'')+'-'+i,date:x.report_date,createdAt:new Date(x.created_at||x.report_date).getTime(),scope:x.scope||'',job:x.job||'',previousProgress:Number(x.previous_progress||0),dailyProgress:Number(x.daily_progress||0),totalProgress:Number(x.actual_percent||0),progress:Number(x.actual_percent||0),weather:x.weather||'',note:x.note||''}));
+ const {data:photos,error:photoError}=await supabaseClient.from('karuarasa_photos')
+  .select('id,file_path,caption,report_date,scope,job,stage,original_name,description,created_at').order('report_date',{ascending:false});
+ if(photoError)throw photoError;
+ records=(photos||[]).map(x=>({id:x.id,date:x.report_date||'',scope:x.scope||'',job:x.job||'',stage:x.stage||'',name:x.original_name||'',description:x.description||x.caption||'',file_path:x.file_path,url:supabaseClient.storage.from('karuarasa-photos').getPublicUrl(x.file_path).data.publicUrl}));
+ if(adminSession){
+  const {data:amountRows,error:amountError}=await supabaseClient.from('karuarasa_work_items').select('rab_no,amount').order('rab_no');
+  if(amountError)throw amountError;
+  adminAmounts={};amountRows.forEach(x=>adminAmounts[x.rab_no]=Number(x.amount||0));
+  const {data:cash,error:cashError}=await supabaseClient.from('karuarasa_expenses').select('*').order('expense_date',{ascending:false});
+  if(cashError)throw cashError;
+  expenses=(cash||[]).map(x=>({id:x.id,date:x.expense_date,type:'out',description:x.description,amount:Number(x.amount||0),note:''}));
+ }
+ cloudReady=true;
+}
 function saveProjectData(){if(!cloudReady)return;fetch('/.netlify/functions/project-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports,schedules,complaints,expenses})}).then(r=>{if(!r.ok)throw Error('Simpan online gagal')}).catch(e=>setCloudStatus(e.message,true));}
 function fillJobs(){fillReportJobs()}
 $('reportScope').addEventListener('change',()=>{fillJobs();updateProgressPreview()});fillJobs();$('reportDate').value=new Date().toISOString().slice(0,10);(async()=>{try{await loadProjectData();seedBaselineSchedule();fillReportJobs();updateProgressPreview();renderSchedule();renderDailySchedule();renderReports();renderOverview();await refresh();setCloudStatus('Data online tersambung')}catch(e){setCloudStatus('Koneksi gagal: '+e.message,true)}})();
