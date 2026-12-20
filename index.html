@@ -131,31 +131,37 @@ button,.tab,.btn{min-height:42px}
 <div class="panel"><h3>Galeri dokumentasi</h3><p class="sub">Foto diunggah melalui menu Laporan Progress. Galeri ini hanya untuk melihat, mencari, memfilter, dan menghapus dokumentasi.</p><div class="gallery-toolbar"><input id="gallerySearch" type="search" placeholder="Cari pekerjaan, keterangan, nama foto..."><span class="tag" id="galleryCount">0 foto</span></div><div class="filter"><div class="field"><label>Lingkup</label><select id="filterScope"><option value="">Semua lingkup</option><option>Pembangunan Dapur</option><option>Pekerjaan Partisi</option></select></div><div class="field"><label>Tahap</label><select id="filterStage"><option value="">Semua tahap</option><option>Sebelum pekerjaan</option><option>Proses pekerjaan</option><option>Hasil pekerjaan</option></select></div></div><div class="field"><label>Item pekerjaan</label><select id="filterJob"><option value="">Semua item pekerjaan</option></select></div><div class="gallery" id="gallery"></div></div></section>
 <section id="rabView" class="panel hidden"><h3 class="section-heading">Daftar Pekerjaan</h3><h3>Daftar pekerjaan RAB</h3><p class="sub">Pilih pekerjaan di formulir progress; total 37 item kontrak.</p><div style="overflow:auto"><table class="table"><thead><tr><th>No.</th><th>Lingkup</th><th>Uraian pekerjaan</th><th>Volume</th><th>Satuan</th><th>Jumlah</th></tr></thead><tbody id="rabBody"></tbody></table></div></section>
 <section id="expensesView" class="hidden">
- <h3 class="section-heading">Biaya & Profit Proyek</h3>
+ <h3 class="section-heading">Kas Proyek</h3>
  <div class="stats finance-stats">
-  <div class="stat"><small>Nilai kontrak</small><strong id="expenseContractValue">Rp51.000.000</strong></div>
-  <div class="stat"><small>Nilai pekerjaan terlaksana</small><strong id="expenseEarnedValue">Rp0</strong></div>
-  <div class="stat"><small>Total pengeluaran</small><strong id="expenseTotal">Rp0</strong></div>
-  <div class="stat"><small>Selisih nilai pekerjaan - biaya</small><strong id="expenseDifference">Rp0</strong></div>
+  <div class="stat"><small>Total uang masuk</small><strong id="cashInTotal">Rp0</strong></div>
+  <div class="stat"><small>Total uang keluar</small><strong id="cashOutTotal">Rp0</strong></div>
+  <div class="stat"><small>Saldo kas proyek</small><strong id="cashBalance">Rp0</strong></div>
  </div>
  <div class="layout">
-  <div class="panel"><h3>Input pengeluaran proyek</h3><p class="sub">Catat pembelian material, upah, transportasi, dan biaya operasional.</p>
-   <div class="field"><label>Tanggal</label><input type="date" id="expenseDate"></div>
-   <div class="field"><label>Kategori</label><select id="expenseCategory"><option>Material</option><option>Upah pekerja</option><option>Transportasi</option><option>Peralatan</option><option>Operasional</option><option>Lainnya</option></select></div>
-   <div class="field"><label>Uraian pengeluaran</label><input id="expenseDescription" placeholder="Contoh: Pembelian semen 10 sak"></div>
-   <div class="field"><label>Nominal (Rp)</label><input type="number" id="expenseAmount" min="1" step="1" placeholder="Contoh: 750000"></div>
-   <div class="field"><label>Metode pembayaran</label><select id="expensePayment"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Lainnya</option></select></div>
-   <div class="field"><label>Catatan</label><textarea id="expenseNote" placeholder="Catatan tambahan (opsional)"></textarea></div>
-   <button class="btn" type="button" id="saveExpense">Simpan pengeluaran</button>
+  <div class="panel"><h3>Catat transaksi</h3><p class="sub">Catat dana yang diterima dan seluruh pengeluaran proyek.</p>
+   <div class="field"><label>Tanggal transaksi</label><input type="date" id="cashDate"></div>
+   <div class="field"><label>Jenis transaksi</label><select id="cashType"><option value="in">Uang Masuk</option><option value="out">Uang Keluar</option></select></div>
+   <div class="field" id="cashCategoryWrap" style="display:none"><label>Keterangan uang keluar</label><select id="cashCategory"><option>Pembelian Bahan / Material</option><option>Bayar Upah Tukang</option><option>Biaya Transportasi</option><option>Sewa Alat</option><option>Konsumsi Pekerja</option><option>Lain-lain</option></select></div>
+   <div class="field"><label>Keterangan transaksi</label><input id="cashDescription" placeholder="Contoh: Pembayaran termin dari owner / pembelian semen"></div>
+   <div class="field"><label>Nominal (Rp)</label><input type="number" id="cashAmount" min="1" step="1" placeholder="Contoh: 1000000"></div>
+   <div class="field"><label>Catatan tambahan (opsional)</label><textarea id="cashNote" placeholder="Nomor nota, penerima, atau keterangan tambahan"></textarea></div>
+   <button class="btn" type="button" id="saveCashTransaction">Simpan transaksi</button>
   </div>
-  <div class="panel"><h3>Rekap biaya per kategori</h3><p class="sub">Total pengeluaran berdasarkan kategori.</p><div id="expenseCategorySummary" class="summary-list"></div></div>
+  <div class="panel"><h3>Petunjuk pencatatan</h3>
+   <div class="summary-list">
+    <div class="summary-line"><span>Uang Masuk</span><b>Dana diterima proyek</b></div>
+    <div class="summary-line"><span>Uang Keluar</span><b>Semua biaya proyek</b></div>
+    <div class="summary-line"><span>Saldo Kas</span><b>Masuk dikurangi keluar</b></div>
+   </div>
+   <p class="sub" style="margin-top:12px">Nilai kontrak Rp51.000.000 tidak otomatis dihitung sebagai uang masuk. Catat hanya dana yang benar-benar diterima.</p>
+  </div>
  </div>
- <div class="panel" style="margin-top:16px"><h3>Riwayat pengeluaran</h3>
-  <div class="filter"><div class="field"><label>Filter kategori</label><select id="expenseFilterCategory"><option value="">Semua kategori</option><option>Material</option><option>Upah pekerja</option><option>Transportasi</option><option>Peralatan</option><option>Operasional</option><option>Lainnya</option></select></div><div class="field"><label>Cari uraian</label><input id="expenseSearch" type="search" placeholder="Cari transaksi..."></div></div>
-  <div style="overflow:auto"><table class="table"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Uraian</th><th>Nominal</th><th>Pembayaran</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody id="expenseBody"></tbody></table></div>
+ <div class="panel" style="margin-top:16px"><h3>Riwayat transaksi kas</h3>
+  <div class="filter"><div class="field"><label>Filter jenis transaksi</label><select id="cashFilterType"><option value="">Semua transaksi</option><option value="in">Uang Masuk</option><option value="out">Uang Keluar</option></select></div><div class="field"><label>Cari transaksi</label><input id="cashSearch" type="search" placeholder="Cari keterangan..."></div></div>
+  <div style="overflow:auto"><table class="table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody id="cashBody"></tbody></table></div>
  </div>
 </section>
-<footer>Karuarasa Kopi Tiam · Project Progress Prototype · Versi V35 – Tombol Reset Data Admin</footer></div>
+<footer>Karuarasa Kopi Tiam · Project Progress Prototype · Versi V37 – Arus Kas Proyek</footer></div>
 <script>
 const data=[
 ['Pembangunan Dapur','Tiang pancang ulin 8×8 cm – 200 cm','6','buah',1081800],['Pembangunan Dapur','Pondasi batu gunung 1:2','0,83','m³',1104500],['Pembangunan Dapur','Beton K-200','2,50','m³',2673800],['Pembangunan Dapur','Beton K-250','0,33','m³',423800],['Pembangunan Dapur','Besi tulangan ulir D10','27,15','kg',809000],['Pembangunan Dapur','Besi tulangan begel D8','37,60','kg',1120600],['Pembangunan Dapur','Bekisting sloof','3,30','m²',268300],['Pembangunan Dapur','Beton K-250 (sloof)','0,24','m³',301700],['Pembangunan Dapur','Besi tulangan ulir D10 (sloof)','25,91','kg',756700],['Pembangunan Dapur','Besi tulangan begel D8 (sloof)','32,00','kg',934300],['Pembangunan Dapur','Bekisting kolom','2,10','m²',192600],['Pembangunan Dapur','Beton K-250 (kolom)','0,50','m³',626600],['Pembangunan Dapur','Wiremesh M10','33','kg',524700],['Pembangunan Dapur','Bekisting talang','2,20','m²',177300],['Pembangunan Dapur','Pasangan dinding bata ringan','22','m²',4081000],['Pembangunan Dapur','Plesteran','22','m²',1669800],['Pembangunan Dapur','Acian','22','m²',1080200],['Pembangunan Dapur','Keramik lantai polish 40×40 cm','25','m²',4157500],['Pembangunan Dapur','Keramik lantai unpolish 40×40 cm','4','m²',665200],['Pembangunan Dapur','Pengecatan interior','22','m²',917400],['Pembangunan Dapur','Rangka penutup baja ringan kanal C 0,75 mm','20,35','m²',2562100],['Pembangunan Dapur','Penutup atap spandek 0,30 mm','20,35','m²',1638200],['Pembangunan Dapur','Pemasangan aluminium foil bubble','20,35','m²',2769600],['Pembangunan Dapur','Lampu downlight 9 watt','3','buah',539100],['Pembangunan Dapur','Stop kontak dinding','4','buah',843200],['Pembangunan Dapur','Kran 1/2 inch','2','buah',178600],['Pembangunan Dapur','Pipa air bersih 1/2 inch','25','m¹',485000],['Pembangunan Dapur','Pipa PVC AW 2,5 inch','25','m¹',1215000],['Pembangunan Dapur','Pipa PVC AW 4 inch','4','m¹',452000],['Pembangunan Dapur','Saluran lantai dapur','8','buah',629600],['Pembangunan Dapur','Penutup saluran lantai dapur','8','buah',3146400],['Pekerjaan Partisi','Rangka dinding partisi baja ringan kanal C 0,75 mm – lantai 1','17','m²',2356200],['Pekerjaan Partisi','Dinding partisi gypsum – lantai 1','34','m²',2713200],['Pekerjaan Partisi','Pengecatan interior partisi – lantai 1','34','m²',1417800],['Pekerjaan Partisi','Rangka dinding partisi baja ringan kanal C 0,75 mm – lantai 2','17','m²',2356200],['Pekerjaan Partisi','Dinding partisi gypsum – lantai 2','34','m²',2713200],['Pekerjaan Partisi','Pengecatan interior partisi – lantai 2','34','m²',1417800]
@@ -205,34 +211,39 @@ $('reportProgressRange').addEventListener('input',()=>{$('reportProgress').value
 
 function earnedValueFor(items,dateStr=latestReportDate()){return items.reduce((sum,x)=>sum+(Number(x[4])*latestActualForJob(x[1],dateStr)/100),0)}
 function renderExpenses(){
- const total=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
- const earned=earnedValueFor(data,localISODate()),difference=earned-total;
- $('expenseContractValue').textContent=money(51000000);
- $('expenseEarnedValue').textContent=money(Math.round(earned));
- $('expenseTotal').textContent=money(total);
- $('expenseDifference').textContent=money(Math.round(difference));
- const categories=['Material','Upah pekerja','Transportasi','Peralatan','Operasional','Lainnya'];
- $('expenseCategorySummary').innerHTML=categories.map(category=>{
-  const amount=expenses.filter(x=>x.category===category).reduce((sum,x)=>sum+Number(x.amount||0),0);
-  return `<div class="summary-line"><span>${escapeHTML(category)}</span><b>${money(amount)}</b></div>`;
- }).join('');
- const filter=$('expenseFilterCategory').value,query=$('expenseSearch').value.toLowerCase();
- const rows=expenses.filter(x=>(!filter||x.category===filter)&&(!query||`${x.description||''} ${x.note||''}`.toLowerCase().includes(query))).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- $('expenseBody').innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHTML(x.date||'-')}</td><td>${escapeHTML(x.category||'-')}</td><td>${escapeHTML(x.description||'-')}</td><td><b>${money(Number(x.amount||0))}</b></td><td>${escapeHTML(x.payment||'-')}</td><td>${escapeHTML(x.note||'-')}</td><td><button type="button" class="btn secondary" data-delete-expense="${escapeHTML(x.id)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="7">Belum ada pengeluaran tercatat.</td></tr>';
- $('expenseBody').querySelectorAll('[data-delete-expense]').forEach(btn=>btn.onclick=()=>{
-  if(!confirm('Hapus transaksi pengeluaran ini?'))return;
-  expenses=expenses.filter(x=>String(x.id)!==btn.dataset.deleteExpense);saveProjectData();renderExpenses();
+ const incoming=expenses.filter(x=>x.type==='in').reduce((sum,x)=>sum+Number(x.amount||0),0);
+ const outgoing=expenses.filter(x=>x.type!=='in').reduce((sum,x)=>sum+Number(x.amount||0),0);
+ $('cashInTotal').textContent=money(incoming);
+ $('cashOutTotal').textContent=money(outgoing);
+ $('cashBalance').textContent=money(incoming-outgoing);
+ const filter=$('cashFilterType').value,query=$('cashSearch').value.toLowerCase();
+ const rows=expenses.filter(x=>(!filter||((x.type||'out')===filter))&&(!query||`${x.description||''} ${x.category||''} ${x.note||''}`.toLowerCase().includes(query))).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ $('cashBody').innerHTML=rows.length?rows.map(x=>{
+  const type=x.type||'out',kind=type==='in'?'Uang Masuk':'Uang Keluar';
+  const description=type==='out'?(x.category||'Lain-lain')+(x.description?' — '+x.description:''):(x.description||'Penerimaan dana');
+  return `<tr><td>${escapeHTML(x.date||'-')}</td><td><b>${kind}</b></td><td>${escapeHTML(description)}</td><td><b>${money(Number(x.amount||0))}</b></td><td>${escapeHTML(x.note||'-')}</td><td><button type="button" class="btn secondary" data-delete-cash="${escapeHTML(x.id)}">Hapus</button></td></tr>`;
+ }).join(''):'<tr><td colspan="6">Belum ada transaksi kas tercatat.</td></tr>';
+ $('cashBody').querySelectorAll('[data-delete-cash]').forEach(btn=>btn.onclick=()=>{
+  if(!confirm('Hapus transaksi kas ini?'))return;
+  expenses=expenses.filter(x=>String(x.id)!==btn.dataset.deleteCash);saveProjectData();renderExpenses();
  });
 }
-$('expenseDate').value=localISODate();
-$('saveExpense').onclick=()=>{
- const date=$('expenseDate').value,description=$('expenseDescription').value.trim(),amount=Number($('expenseAmount').value);
- if(!date||!description||!Number.isFinite(amount)||amount<=0){alert('Lengkapi tanggal, uraian, dan nominal pengeluaran yang valid.');return;}
- expenses.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date,category:$('expenseCategory').value,description,amount:Math.round(amount),payment:$('expensePayment').value,note:$('expenseNote').value.trim(),createdAt:new Date().toISOString()});
- saveProjectData();$('expenseDescription').value='';$('expenseAmount').value='';$('expenseNote').value='';renderExpenses();alert('Pengeluaran berhasil dicatat.');
+$('cashDate').value=localISODate();
+$('cashType').addEventListener('change',()=>{
+ const isOut=$('cashType').value==='out';
+ $('cashCategoryWrap').style.display=isOut?'block':'none';
+ $('cashDescription').placeholder=isOut?'Contoh: Pembelian semen 10 sak':'Contoh: Uang muka dari owner / pembayaran termin';
+});
+$('cashType').dispatchEvent(new Event('change'));
+$('saveCashTransaction').onclick=()=>{
+ const date=$('cashDate').value,type=$('cashType').value,description=$('cashDescription').value.trim(),amount=Number($('cashAmount').value);
+ if(!date||!Number.isFinite(amount)||amount<=0){alert('Lengkapi tanggal dan nominal transaksi yang valid.');return;}
+ if(type==='in'&&!description){alert('Isi keterangan uang masuk.');return;}
+ expenses.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date,type,category:type==='out'?$('cashCategory').value:'',description,amount:Math.round(amount),note:$('cashNote').value.trim(),createdAt:new Date().toISOString()});
+ saveProjectData();$('cashDescription').value='';$('cashAmount').value='';$('cashNote').value='';renderExpenses();alert('Transaksi kas berhasil dicatat.');
 };
-$('expenseFilterCategory').addEventListener('change',renderExpenses);
-$('expenseSearch').addEventListener('input',renderExpenses);
+$('cashFilterType').addEventListener('change',renderExpenses);
+$('cashSearch').addEventListener('input',renderExpenses);
 
 function seedBaselineSchedule(){
  if(schedules.__baselineV5)return;
@@ -475,7 +486,7 @@ async function exportExcel(){
  if(!isOwner){
   addSheet('Riwayat Laporan',reportRows());
   addSheet('Daftar RAB',[['No','Lingkup','Uraian Pekerjaan','Volume','Satuan','Nilai Pekerjaan (Rp)'],...data.map((x,i)=>[i+1,x[0],x[1],x[2],x[3],Number(x[4])])]);
-  addSheet('Biaya Proyek',[['Tanggal','Kategori','Uraian Pengeluaran','Nominal (Rp)','Pembayaran','Catatan'],...expenses.map(x=>[x.date||'',x.category||'',x.description||'',Number(x.amount||0),x.payment||'',x.note||''])]);
+  addSheet('Arus Kas',[['Tanggal','Jenis Transaksi','Keterangan','Nominal (Rp)','Catatan'],...expenses.map(x=>[x.date||'',(x.type||'out')==='in'?'Uang Masuk':'Uang Keluar',(x.type||'out')==='out'?`${x.category||'Lain-lain'}${x.description?' — '+x.description:''}`:(x.description||'Penerimaan dana'),Number(x.amount||0),x.note||''])]);
 }
  const ws=wb.addWorksheet('Dokumentasi Foto');ws.mergeCells('A1:I1');ws.getCell('A1').value='DOKUMENTASI LAPANGAN - KARUARASA KOPI TIAM';ws.getCell('A1').font={bold:true,size:16,color:{argb:'FFFFFFFF'}};ws.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173F35'}};ws.mergeCells('A2:I2');ws.getCell('A2').value=`PEKERJAAN: PEMBANGUNAN DAPUR DAN PEKERJAAN PARTISI KARUARASA KOPI TIAM | TANGGAL: ${formatID(asOf)}`;
  ws.addRow(['Tanggal','Lingkup','Nama Pekerjaan','Tahap Dokumentasi','Progress Aktual','Status Pekerjaan','Keterangan','Nama File','Foto']);
