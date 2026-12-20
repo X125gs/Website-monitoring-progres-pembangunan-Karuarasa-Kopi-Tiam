@@ -80,3 +80,72 @@ USING (
 );
 
 -- 6) Admin can manage report metadata; public Owner only reads the explicit safe columns above.
+
+
+-- 7) V41 cash ledger fields (idempotent).
+ALTER TABLE public.karuarasa_expenses
+  ADD COLUMN IF NOT EXISTS type text NOT NULL DEFAULT 'out',
+  ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS note text NOT NULL DEFAULT '';
+
+-- 8) Authenticated Admin privileges. The JWT app_metadata.role must equal 'admin'.
+GRANT SELECT ON public.karuarasa_work_items TO authenticated;
+GRANT UPDATE (start_date, end_date) ON public.karuarasa_work_items TO authenticated;
+GRANT SELECT, INSERT, DELETE ON public.karuarasa_progress TO authenticated;
+GRANT SELECT, INSERT, DELETE ON public.karuarasa_photos TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.karuarasa_expenses TO authenticated;
+
+ALTER TABLE public.karuarasa_work_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.karuarasa_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.karuarasa_photos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.karuarasa_expenses ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS v41_admin_work_items_update ON public.karuarasa_work_items;
+CREATE POLICY v41_admin_work_items_update ON public.karuarasa_work_items
+FOR UPDATE TO authenticated
+USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+WITH CHECK ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS v41_admin_progress_insert ON public.karuarasa_progress;
+CREATE POLICY v41_admin_progress_insert ON public.karuarasa_progress
+FOR INSERT TO authenticated
+WITH CHECK ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS v41_admin_progress_delete ON public.karuarasa_progress;
+CREATE POLICY v41_admin_progress_delete ON public.karuarasa_progress
+FOR DELETE TO authenticated
+USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS v41_admin_photos_insert ON public.karuarasa_photos;
+CREATE POLICY v41_admin_photos_insert ON public.karuarasa_photos
+FOR INSERT TO authenticated
+WITH CHECK ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS v41_admin_photos_delete ON public.karuarasa_photos;
+CREATE POLICY v41_admin_photos_delete ON public.karuarasa_photos
+FOR DELETE TO authenticated
+USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS v41_admin_expenses_select ON public.karuarasa_expenses;
+CREATE POLICY v41_admin_expenses_select ON public.karuarasa_expenses
+FOR SELECT TO authenticated
+USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS v41_admin_expenses_insert ON public.karuarasa_expenses;
+CREATE POLICY v41_admin_expenses_insert ON public.karuarasa_expenses
+FOR INSERT TO authenticated
+WITH CHECK ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS v41_admin_expenses_update ON public.karuarasa_expenses;
+CREATE POLICY v41_admin_expenses_update ON public.karuarasa_expenses
+FOR UPDATE TO authenticated
+USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+WITH CHECK ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+DROP POLICY IF EXISTS v41_admin_expenses_delete ON public.karuarasa_expenses;
+CREATE POLICY v41_admin_expenses_delete ON public.karuarasa_expenses
+FOR DELETE TO authenticated
+USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Keep the expense table inaccessible to anonymous Owner.
+REVOKE ALL ON public.karuarasa_expenses FROM anon;
