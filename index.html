@@ -80,7 +80,7 @@ button,.tab,.btn{min-height:42px}
 <header class="top"><div class="brand"><div class="logo">K</div><div><h1>KARUARASA KOPI TIAM</h1><p>Project Progress & Documentation</p></div></div><div class="role"><span class="pill" id="roleLabel">Mode Owner</span><button type="button" class="alt hidden" id="resetDataAdmin" style="border-color:#b84c42;color:#b84c42">Reset Data</button><button type="button" id="switchOwner" class="alt" aria-label="Masuk ke Mode Admin">Masuk Admin</button></div></header>
 <section class="hero"><div><h2>Monitoring Proyek Karuarasa</h2><p>Dokumentasi pekerjaan, progres lapangan, dan kontrol anggaran.</p></div><div id="heroContractValue"><div class="amount">Rp51.000.000</div><small>Nilai kontrak</small></div></section>
 <section class="stats"><div class="stat" id="topContractStat"><small>Nilai kontrak</small><strong>Rp51 jt</strong></div><div class="stat"><small>Item RAB</small><strong>37 item</strong></div><div class="stat"><small>Foto tersimpan</small><strong id="photoCount">0</strong></div><div class="stat"><small>Lingkup pekerjaan</small><strong>2 lingkup</strong></div></section>
-<nav class="tabs" id="tabs"><button class="tab active" data-tab="overview">Monitoring Pekerjaan</button><button class="tab" data-tab="report">Laporan Progress</button><button class="tab" data-tab="schedule">Time Schedule</button><button class="tab" data-tab="docs">Dokumentasi</button><button class="tab" data-tab="rab">Daftar Pekerjaan</button></nav>
+<nav class="tabs" id="tabs"><button class="tab active" data-tab="overview">Monitoring Pekerjaan</button><button class="tab" data-tab="report">Laporan Progress</button><button class="tab" data-tab="schedule">Time Schedule</button><button class="tab" data-tab="docs">Dokumentasi</button><button class="tab" data-tab="rab">Daftar Pekerjaan</button><button class="tab" data-tab="expenses">Biaya & Profit</button></nav>
 <nav class="tabs hidden" id="ownerTabs"><button class="tab active" data-owner-tab="summary">Ringkasan Pekerjaan</button><button class="tab" data-owner-tab="curve">Kurva S: Target vs Aktual</button><button class="tab" data-owner-tab="schedule">Time Schedule Harian</button><button class="tab" data-owner-tab="docs">Dokumentasi Lapangan</button></nav>
 <section id="ownerView" class="hidden"><div id="ownerSummaryView"></div><div id="ownerCurveView" class="hidden"></div><div id="ownerScheduleView" class="hidden"></div><div id="ownerDocsView" class="hidden"></div></section>
 <section id="overviewView"><div id="ownerLatestPhoto" class="panel hidden" style="margin:0 0 14px"><h3>Dokumentasi Terbaru</h3><p class="sub">Foto terakhir yang diunggah oleh admin.</p><div id="ownerLatestPhotoContent"></div></div><h3 class="section-heading">Ringkasan Proyek</h3>
@@ -130,6 +130,31 @@ button,.tab,.btn{min-height:42px}
 <section id="docsView" class="hidden"><h3 class="section-heading">Dokumentasi Lapangan</h3>
 <div class="panel"><h3>Galeri dokumentasi</h3><p class="sub">Foto diunggah melalui menu Laporan Progress. Galeri ini hanya untuk melihat, mencari, memfilter, dan menghapus dokumentasi.</p><div class="gallery-toolbar"><input id="gallerySearch" type="search" placeholder="Cari pekerjaan, keterangan, nama foto..."><span class="tag" id="galleryCount">0 foto</span></div><div class="filter"><div class="field"><label>Lingkup</label><select id="filterScope"><option value="">Semua lingkup</option><option>Pembangunan Dapur</option><option>Pekerjaan Partisi</option></select></div><div class="field"><label>Tahap</label><select id="filterStage"><option value="">Semua tahap</option><option>Sebelum pekerjaan</option><option>Proses pekerjaan</option><option>Hasil pekerjaan</option></select></div></div><div class="field"><label>Item pekerjaan</label><select id="filterJob"><option value="">Semua item pekerjaan</option></select></div><div class="gallery" id="gallery"></div></div></section>
 <section id="rabView" class="panel hidden"><h3 class="section-heading">Daftar Pekerjaan</h3><h3>Daftar pekerjaan RAB</h3><p class="sub">Pilih pekerjaan di formulir progress; total 37 item kontrak.</p><div style="overflow:auto"><table class="table"><thead><tr><th>No.</th><th>Lingkup</th><th>Uraian pekerjaan</th><th>Volume</th><th>Satuan</th><th>Jumlah</th></tr></thead><tbody id="rabBody"></tbody></table></div></section>
+<section id="expensesView" class="hidden">
+ <h3 class="section-heading">Biaya & Profit Proyek</h3>
+ <div class="stats finance-stats">
+  <div class="stat"><small>Nilai kontrak</small><strong id="expenseContractValue">Rp51.000.000</strong></div>
+  <div class="stat"><small>Nilai pekerjaan terlaksana</small><strong id="expenseEarnedValue">Rp0</strong></div>
+  <div class="stat"><small>Total pengeluaran</small><strong id="expenseTotal">Rp0</strong></div>
+  <div class="stat"><small>Selisih nilai pekerjaan - biaya</small><strong id="expenseDifference">Rp0</strong></div>
+ </div>
+ <div class="layout">
+  <div class="panel"><h3>Input pengeluaran proyek</h3><p class="sub">Catat pembelian material, upah, transportasi, dan biaya operasional.</p>
+   <div class="field"><label>Tanggal</label><input type="date" id="expenseDate"></div>
+   <div class="field"><label>Kategori</label><select id="expenseCategory"><option>Material</option><option>Upah pekerja</option><option>Transportasi</option><option>Peralatan</option><option>Operasional</option><option>Lainnya</option></select></div>
+   <div class="field"><label>Uraian pengeluaran</label><input id="expenseDescription" placeholder="Contoh: Pembelian semen 10 sak"></div>
+   <div class="field"><label>Nominal (Rp)</label><input type="number" id="expenseAmount" min="1" step="1" placeholder="Contoh: 750000"></div>
+   <div class="field"><label>Metode pembayaran</label><select id="expensePayment"><option>Tunai</option><option>Transfer</option><option>QRIS</option><option>Lainnya</option></select></div>
+   <div class="field"><label>Catatan</label><textarea id="expenseNote" placeholder="Catatan tambahan (opsional)"></textarea></div>
+   <button class="btn" type="button" id="saveExpense">Simpan pengeluaran</button>
+  </div>
+  <div class="panel"><h3>Rekap biaya per kategori</h3><p class="sub">Total pengeluaran berdasarkan kategori.</p><div id="expenseCategorySummary" class="summary-list"></div></div>
+ </div>
+ <div class="panel" style="margin-top:16px"><h3>Riwayat pengeluaran</h3>
+  <div class="filter"><div class="field"><label>Filter kategori</label><select id="expenseFilterCategory"><option value="">Semua kategori</option><option>Material</option><option>Upah pekerja</option><option>Transportasi</option><option>Peralatan</option><option>Operasional</option><option>Lainnya</option></select></div><div class="field"><label>Cari uraian</label><input id="expenseSearch" type="search" placeholder="Cari transaksi..."></div></div>
+  <div style="overflow:auto"><table class="table"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Uraian</th><th>Nominal</th><th>Pembayaran</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody id="expenseBody"></tbody></table></div>
+ </div>
+</section>
 <footer>Karuarasa Kopi Tiam · Project Progress Prototype · Versi V35 – Tombol Reset Data Admin</footer></div>
 <script>
 const data=[
@@ -138,9 +163,9 @@ const data=[
 const $=id=>document.getElementById(id);let selected=[];const owner=false;let records=[];let reports=[];let schedules={};let complaints=[];const money=n=>'Rp'+n.toLocaleString('id-ID');const baselineDates=[["2026-12-21", "2026-12-21"], ["2026-12-21", "2026-12-22"], ["2026-12-23", "2026-12-23"], ["2026-12-24", "2026-12-24"], ["2026-12-23", "2026-12-24"], ["2026-12-23", "2026-12-24"], ["2026-12-25", "2026-12-25"], ["2026-12-26", "2026-12-26"], ["2026-12-28", "2026-12-28"], ["2026-12-28", "2026-12-28"], ["2026-12-29", "2026-12-29"], ["2026-12-30", "2026-12-30"], ["2026-12-30", "2026-12-31"], ["2026-12-31", "2026-12-31"], ["2026-12-31", "2027-01-05"], ["2027-01-06", "2027-01-07"], ["2027-01-08", "2027-01-09"], ["2027-01-11", "2027-01-14"], ["2027-01-11", "2027-01-12"], ["2027-01-15", "2027-01-16"], ["2026-12-28", "2026-12-30"], ["2026-12-31", "2027-01-02"], ["2027-01-02", "2027-01-04"], ["2027-01-18", "2027-01-19"], ["2027-01-18", "2027-01-19"], ["2027-01-05", "2027-01-05"], ["2027-01-05", "2027-01-07"], ["2027-01-05", "2027-01-07"], ["2027-01-06", "2027-01-07"], ["2027-01-08", "2027-01-09"], ["2027-01-09", "2027-01-09"], ["2027-01-06", "2027-01-07"], ["2027-01-08", "2027-01-12"], ["2027-01-13", "2027-01-14"], ["2027-01-13", "2027-01-14"], ["2027-01-15", "2027-01-16"], ["2027-01-19", "2027-01-20"]];
 const projectStart='2026-12-21',projectDeadline='2027-01-20';
 
-let cloudReady=false;
-async function loadProjectData(){const r=await fetch('/.netlify/functions/project-data',{cache:'no-store'});if(!r.ok)throw new Error('Gagal memuat data online');const d=await r.json();reports=d.reports||[];schedules=d.schedules||{};complaints=d.complaints||[];reports=reports.map((x,i)=>({...x,createdAt:Number(x.createdAt||i+1),totalProgress:Number(x.totalProgress??x.progress??0)}));cloudReady=true;}
-function saveProjectData(){if(!cloudReady)return;fetch('/.netlify/functions/project-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports,schedules,complaints})}).then(r=>{if(!r.ok)throw Error('Simpan online gagal')}).catch(e=>setCloudStatus(e.message,true));}
+let expenses=[];let cloudReady=false;
+async function loadProjectData(){const r=await fetch('/.netlify/functions/project-data',{cache:'no-store'});if(!r.ok)throw new Error('Gagal memuat data online');const d=await r.json();reports=d.reports||[];schedules=d.schedules||{};complaints=d.complaints||[];expenses=Array.isArray(d.expenses)?d.expenses:[];reports=reports.map((x,i)=>({...x,createdAt:Number(x.createdAt||i+1),totalProgress:Number(x.totalProgress??x.progress??0)}));cloudReady=true;}
+function saveProjectData(){if(!cloudReady)return;fetch('/.netlify/functions/project-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports,schedules,complaints,expenses})}).then(r=>{if(!r.ok)throw Error('Simpan online gagal')}).catch(e=>setCloudStatus(e.message,true));}
 function fillJobs(){fillReportJobs()}
 $('reportScope').addEventListener('change',()=>{fillJobs();updateProgressPreview()});fillJobs();$('reportDate').value=new Date().toISOString().slice(0,10);(async()=>{try{await loadProjectData();seedBaselineSchedule();fillReportJobs();updateProgressPreview();renderSchedule();renderDailySchedule();renderReports();renderOverview();await refresh();setCloudStatus('Data online tersambung')}catch(e){setCloudStatus('Koneksi gagal: '+e.message,true)}})();
 function addSelectedFiles(files){let incoming=[...files].filter(f=>f.type.startsWith('image/'));selected=[...selected,...incoming];renderSelectedPreviews();}
@@ -179,6 +204,36 @@ $('reportProgress').addEventListener('input',updateProgressPreview);
 $('reportProgressRange').addEventListener('input',()=>{$('reportProgress').value=$('reportProgressRange').value;updateProgressPreview()});
 
 function earnedValueFor(items,dateStr=latestReportDate()){return items.reduce((sum,x)=>sum+(Number(x[4])*latestActualForJob(x[1],dateStr)/100),0)}
+function renderExpenses(){
+ const total=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
+ const earned=earnedValueFor(data,localISODate()),difference=earned-total;
+ $('expenseContractValue').textContent=money(51000000);
+ $('expenseEarnedValue').textContent=money(Math.round(earned));
+ $('expenseTotal').textContent=money(total);
+ $('expenseDifference').textContent=money(Math.round(difference));
+ const categories=['Material','Upah pekerja','Transportasi','Peralatan','Operasional','Lainnya'];
+ $('expenseCategorySummary').innerHTML=categories.map(category=>{
+  const amount=expenses.filter(x=>x.category===category).reduce((sum,x)=>sum+Number(x.amount||0),0);
+  return `<div class="summary-line"><span>${escapeHTML(category)}</span><b>${money(amount)}</b></div>`;
+ }).join('');
+ const filter=$('expenseFilterCategory').value,query=$('expenseSearch').value.toLowerCase();
+ const rows=expenses.filter(x=>(!filter||x.category===filter)&&(!query||`${x.description||''} ${x.note||''}`.toLowerCase().includes(query))).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ $('expenseBody').innerHTML=rows.length?rows.map(x=>`<tr><td>${escapeHTML(x.date||'-')}</td><td>${escapeHTML(x.category||'-')}</td><td>${escapeHTML(x.description||'-')}</td><td><b>${money(Number(x.amount||0))}</b></td><td>${escapeHTML(x.payment||'-')}</td><td>${escapeHTML(x.note||'-')}</td><td><button type="button" class="btn secondary" data-delete-expense="${escapeHTML(x.id)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="7">Belum ada pengeluaran tercatat.</td></tr>';
+ $('expenseBody').querySelectorAll('[data-delete-expense]').forEach(btn=>btn.onclick=()=>{
+  if(!confirm('Hapus transaksi pengeluaran ini?'))return;
+  expenses=expenses.filter(x=>String(x.id)!==btn.dataset.deleteExpense);saveProjectData();renderExpenses();
+ });
+}
+$('expenseDate').value=localISODate();
+$('saveExpense').onclick=()=>{
+ const date=$('expenseDate').value,description=$('expenseDescription').value.trim(),amount=Number($('expenseAmount').value);
+ if(!date||!description||!Number.isFinite(amount)||amount<=0){alert('Lengkapi tanggal, uraian, dan nominal pengeluaran yang valid.');return;}
+ expenses.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date,category:$('expenseCategory').value,description,amount:Math.round(amount),payment:$('expensePayment').value,note:$('expenseNote').value.trim(),createdAt:new Date().toISOString()});
+ saveProjectData();$('expenseDescription').value='';$('expenseAmount').value='';$('expenseNote').value='';renderExpenses();alert('Pengeluaran berhasil dicatat.');
+};
+$('expenseFilterCategory').addEventListener('change',renderExpenses);
+$('expenseSearch').addEventListener('input',renderExpenses);
+
 function seedBaselineSchedule(){
  if(schedules.__baselineV5)return;
  data.forEach((x,i)=>{let sc=schedules[x[1]]||{};sc.start=baselineDates[i][0];sc.end=baselineDates[i][1];schedules[x[1]]=sc;});
@@ -321,7 +376,7 @@ function renderGallery(){
 function openPhoto(src){let modal=document.createElement('div');modal.className='photo-modal';modal.innerHTML='<button type="button" aria-label="Tutup">×</button><img alt="Foto dokumentasi ukuran besar">';modal.querySelector('img').src=src;modal.onclick=e=>{if(e.target===modal||e.target.tagName==='BUTTON')modal.remove()};document.body.append(modal)}
 
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>{currentRole='admin';document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('active',x===b));['overview','report','schedule','docs','rab'].forEach(k=>{let el=$(k+'View');if(el)el.classList.toggle('hidden',b.dataset.tab!==k)});if(b.dataset.tab==='schedule'){renderSchedule();renderDailySchedule();renderSCurve()}if(b.dataset.tab==='overview')renderOverview();});
+document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>{currentRole='admin';document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('active',x===b));['overview','report','schedule','docs','rab','expenses'].forEach(k=>{let el=$(k+'View');if(el)el.classList.toggle('hidden',b.dataset.tab!==k)});if(b.dataset.tab==='schedule'){renderSchedule();renderDailySchedule();renderSCurve()}if(b.dataset.tab==='overview')renderOverview();});
 function syncOwnerViews(){
  const summary=$('ownerSummaryView'),curve=$('ownerCurveView'),sched=$('ownerScheduleView'),docs=$('ownerDocsView');
  if(!summary)return;
@@ -417,7 +472,11 @@ async function exportExcel(){
  const wb=new ExcelJS.Workbook();wb.creator='Karuarasa Kopi Tiam';wb.created=new Date();
  function addSheet(name,rows){const ws=wb.addWorksheet(name);rows.forEach(r=>ws.addRow(r));ws.views=[{state:'frozen',ySplit:1}];ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173F35'}};ws.getRow(1).alignment={vertical:'middle',wrapText:true};ws.columns=(rows[0]||[]).map((v,i)=>({width:Math.min(42,Math.max(14,...rows.slice(0,40).map(r=>String(r[i]??'').length+2)))}));ws.eachRow(row=>row.eachCell(cell=>{cell.alignment={vertical:'middle',wrapText:true};cell.border={bottom:{style:'thin',color:{argb:'FFE0E5E2'}}}}));return ws;}
  addSheet('Ringkasan',summary);addSheet('Progress Per Item',itemProgressRows(asOf));addSheet('Time Schedule',scheduleRows(asOf));addSheet('Jadwal Harian',dailyScheduleRows());
- if(!isOwner){addSheet('Riwayat Laporan',reportRows());addSheet('Daftar RAB',[['No','Lingkup','Uraian Pekerjaan','Volume','Satuan','Nilai Pekerjaan (Rp)'],...data.map((x,i)=>[i+1,x[0],x[1],x[2],x[3],Number(x[4])])]);}
+ if(!isOwner){
+  addSheet('Riwayat Laporan',reportRows());
+  addSheet('Daftar RAB',[['No','Lingkup','Uraian Pekerjaan','Volume','Satuan','Nilai Pekerjaan (Rp)'],...data.map((x,i)=>[i+1,x[0],x[1],x[2],x[3],Number(x[4])])]);
+  addSheet('Biaya Proyek',[['Tanggal','Kategori','Uraian Pengeluaran','Nominal (Rp)','Pembayaran','Catatan'],...expenses.map(x=>[x.date||'',x.category||'',x.description||'',Number(x.amount||0),x.payment||'',x.note||''])]);
+}
  const ws=wb.addWorksheet('Dokumentasi Foto');ws.mergeCells('A1:I1');ws.getCell('A1').value='DOKUMENTASI LAPANGAN - KARUARASA KOPI TIAM';ws.getCell('A1').font={bold:true,size:16,color:{argb:'FFFFFFFF'}};ws.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173F35'}};ws.mergeCells('A2:I2');ws.getCell('A2').value=`PEKERJAAN: PEMBANGUNAN DAPUR DAN PEKERJAAN PARTISI KARUARASA KOPI TIAM | TANGGAL: ${formatID(asOf)}`;
  ws.addRow(['Tanggal','Lingkup','Nama Pekerjaan','Tahap Dokumentasi','Progress Aktual','Status Pekerjaan','Keterangan','Nama File','Foto']);
  const header=ws.getRow(3);header.font={bold:true,color:{argb:'FFFFFFFF'}};header.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173F35'}};header.alignment={vertical:'middle',horizontal:'center',wrapText:true};
@@ -435,14 +494,14 @@ async function exportExcel(){
 async function resetProjectData(){
  if(!confirm('Hapus seluruh progress dan dokumentasi online untuk semua perangkat? RAB dan Time Schedule tetap dipertahankan.'))return;
  if(prompt('Ketik RESET untuk konfirmasi')!=='RESET')return;
- try{const r=await fetch('/.netlify/functions/project-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports:[],schedules,complaints:[]})});if(!r.ok)throw Error('Reset progres gagal');const p=await fetch('/.netlify/functions/project-photos',{method:'DELETE'});if(!p.ok)throw Error('Reset foto gagal');reports=[];complaints=[];await refresh();alert('Reset online berhasil untuk semua perangkat.')}catch(e){alert(e.message)}
+ try{const r=await fetch('/.netlify/functions/project-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports:[],schedules,complaints:[],expenses})});if(!r.ok)throw Error('Reset progres gagal');const p=await fetch('/.netlify/functions/project-photos',{method:'DELETE'});if(!p.ok)throw Error('Reset foto gagal');reports=[];complaints=[];await refresh();alert('Reset online berhasil untuk semua perangkat.')}catch(e){alert(e.message)}
 }
 $('resetDataAdmin').addEventListener('click',resetProjectData);
 
 let currentRole='owner';
-function setRole(role){currentRole=role;const isOwner=role==='owner';$('resetDataAdmin').classList.toggle('hidden',isOwner);$('roleLabel').textContent=isOwner?'Mode Owner':'Mode Admin';$('switchOwner').textContent=isOwner?'Masuk Admin':'Keluar Admin';$('switchOwner').setAttribute('aria-label',isOwner?'Masuk ke Mode Admin':'Keluar dari Mode Admin');$('tabs').classList.toggle('hidden',isOwner);$('ownerTabs').classList.toggle('hidden',!isOwner);['overviewView','reportView','scheduleView','docsView','rabView'].forEach(id=>$(id)?.classList.toggle('hidden',isOwner));$('ownerView').classList.toggle('hidden',!isOwner);$('heroContractValue').classList.toggle('hidden',isOwner);$('topContractStat').classList.toggle('hidden',isOwner);$('financeStats').classList.toggle('hidden',isOwner);if(isOwner){syncOwnerViews();showOwnerTab('summary')}else{showAdminTab('overview')}}
+function setRole(role){currentRole=role;const isOwner=role==='owner';$('resetDataAdmin').classList.toggle('hidden',isOwner);$('roleLabel').textContent=isOwner?'Mode Owner':'Mode Admin';$('switchOwner').textContent=isOwner?'Masuk Admin':'Keluar Admin';$('switchOwner').setAttribute('aria-label',isOwner?'Masuk ke Mode Admin':'Keluar dari Mode Admin');$('tabs').classList.toggle('hidden',isOwner);$('ownerTabs').classList.toggle('hidden',!isOwner);['overviewView','reportView','scheduleView','docsView','rabView','expensesView'].forEach(id=>$(id)?.classList.toggle('hidden',isOwner));$('ownerView').classList.toggle('hidden',!isOwner);$('heroContractValue').classList.toggle('hidden',isOwner);$('topContractStat').classList.toggle('hidden',isOwner);$('financeStats').classList.toggle('hidden',isOwner);if(isOwner){syncOwnerViews();showOwnerTab('summary')}else{showAdminTab('overview')}}
 function showOwnerTab(tab){['summary','curve','schedule','docs'].forEach(k=>{$('owner'+({summary:'Summary',curve:'Curve',schedule:'Schedule',docs:'Docs'}[k])+'View').classList.toggle('hidden',k!==tab)});document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.ownerTab===tab));syncOwnerViews()}
-function showAdminTab(tab){document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','report','schedule','docs','rab'].forEach(k=>$(k+'View')?.classList.toggle('hidden',k!==tab))}
+function showAdminTab(tab){document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','report','schedule','docs','rab','expenses'].forEach(k=>$(k+'View')?.classList.toggle('hidden',k!==tab));if(tab==='expenses')renderExpenses()}
 $('switchOwner').onclick=async()=>{if(currentRole==='admin'){setRole('owner');return;}const entered=prompt('Masukkan sandi Admin:');if(entered===null)return;try{const bytes=new TextEncoder().encode(entered);const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hash==='d385d49113f9c8e19d18ca1c9abf466b75ce138465cf81809674c4c05998ba3f'){setRole('admin');}else{alert('Sandi Admin salah.');}}catch(err){alert('Pemeriksaan sandi memerlukan browser modern dan koneksi HTTPS.');}};document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.onclick=()=>showOwnerTab(b.dataset.ownerTab));
 function setCloudStatus(message,error=false){let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 12px;border-radius:9px;background:#123f35;color:white;font:12px system-ui';document.body.append(el)}el.textContent=message;el.style.background=error?'#9b332c':'#123f35'}
 setInterval(async()=>{try{await loadProjectData();await refresh();setCloudStatus('Tersinkronisasi')}catch(e){setCloudStatus('Sinkronisasi gagal',true)}},20000);
