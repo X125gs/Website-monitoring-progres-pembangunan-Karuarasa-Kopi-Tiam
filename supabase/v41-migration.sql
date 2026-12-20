@@ -149,3 +149,22 @@ USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
 -- Keep the expense table inaccessible to anonymous Owner.
 REVOKE ALL ON public.karuarasa_expenses FROM anon;
+
+
+-- 9) Explicit RLS read policies (safe public columns are still enforced by GRANT).
+DROP POLICY IF EXISTS v41_owner_read_work_items ON public.karuarasa_work_items;
+CREATE POLICY v41_owner_read_work_items ON public.karuarasa_work_items
+FOR SELECT TO anon, authenticated USING (true);
+
+DROP POLICY IF EXISTS v41_owner_read_progress ON public.karuarasa_progress;
+CREATE POLICY v41_owner_read_progress ON public.karuarasa_progress
+FOR SELECT TO anon, authenticated USING (true);
+
+DROP POLICY IF EXISTS v41_owner_read_photos ON public.karuarasa_photos;
+CREATE POLICY v41_owner_read_photos ON public.karuarasa_photos
+FOR SELECT TO anon, authenticated USING (true);
+
+DROP POLICY IF EXISTS v41_admin_read_expenses ON public.karuarasa_expenses;
+CREATE POLICY v41_admin_read_expenses ON public.karuarasa_expenses
+FOR SELECT TO authenticated
+USING ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
