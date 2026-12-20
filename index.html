@@ -80,7 +80,7 @@ button,.tab,.btn{min-height:42px}
 </style><script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script></head>
 <body><div class="shell">
 <header class="top"><div class="brand"><div class="logo">K</div><div><h1>KARUARASA KOPI TIAM</h1><p>Project Progress & Documentation</p></div></div><div class="role"><span class="pill" id="roleLabel">Mode Owner</span><button type="button" class="alt hidden" id="resetDataAdmin" style="border-color:#b84c42;color:#b84c42">Reset Data</button><button type="button" id="switchOwner" class="alt" aria-label="Masuk ke Mode Admin">Masuk Admin</button></div></header>
-<section class="hero"><div><h2>Monitoring Proyek Karuarasa</h2><p>Dokumentasi pekerjaan, progres lapangan, dan kontrol anggaran.</p></div><div id="heroContractValue"><div class="amount">Rp51.000.000</div><small>Nilai kontrak</small></div></section>
+<section class="hero"><div><h2>Monitoring Proyek Karuarasa</h2><p>Dokumentasi pekerjaan, progres lapangan, dan kontrol anggaran.</p></div><div id="heroContractValue"><div class="amount">Ringkasan proyek</div><small>Monitoring progres pekerjaan</small></div></section>
 <section class="stats"><div class="stat" id="topContractStat"><small>Nilai kontrak</small><strong>Rp51 jt</strong></div><div class="stat"><small>Item RAB</small><strong>37 item</strong></div><div class="stat"><small>Foto tersimpan</small><strong id="photoCount">0</strong></div><div class="stat"><small>Lingkup pekerjaan</small><strong>2 lingkup</strong></div></section>
 <nav class="tabs" id="tabs"><button class="tab active" data-tab="overview">Monitoring Pekerjaan</button><button class="tab" data-tab="report">Laporan Progress</button><button class="tab" data-tab="schedule">Time Schedule</button><button class="tab" data-tab="docs">Dokumentasi</button><button class="tab" data-tab="rab">Daftar Pekerjaan</button><button class="tab" data-tab="expenses">Biaya & Profit</button></nav>
 <nav class="tabs hidden" id="ownerTabs"><button class="tab active" data-owner-tab="summary">Ringkasan Pekerjaan</button><button class="tab" data-owner-tab="curve">Kurva S: Target vs Aktual</button><button class="tab" data-owner-tab="schedule">Time Schedule Harian</button><button class="tab" data-owner-tab="docs">Dokumentasi Lapangan</button></nav>
@@ -165,10 +165,10 @@ button,.tab,.btn{min-height:42px}
 </section>
 <footer>Karuarasa Kopi Tiam · Project Progress Prototype · Versi V40 – Ringkasan Mengikuti Time Schedule</footer></div>
 <script>
-const data=[
+let data=[];
 ['Pembangunan Dapur','Tiang pancang ulin 8×8 cm – 200 cm','6','buah'],['Pembangunan Dapur','Pondasi batu gunung 1:2','0,83','m³'],['Pembangunan Dapur','Beton K-200','2,50','m³'],['Pembangunan Dapur','Beton K-250','0,33','m³'],['Pembangunan Dapur','Besi tulangan ulir D10','27,15','kg'],['Pembangunan Dapur','Besi tulangan begel D8','37,60','kg'],['Pembangunan Dapur','Bekisting sloof','3,30','m²'],['Pembangunan Dapur','Beton K-250 (sloof)','0,24','m³'],['Pembangunan Dapur','Besi tulangan ulir D10 (sloof)','25,91','kg'],['Pembangunan Dapur','Besi tulangan begel D8 (sloof)','32,00','kg'],['Pembangunan Dapur','Bekisting kolom','2,10','m²'],['Pembangunan Dapur','Beton K-250 (kolom)','0,50','m³'],['Pembangunan Dapur','Wiremesh M10','33','kg'],['Pembangunan Dapur','Bekisting talang','2,20','m²'],['Pembangunan Dapur','Pasangan dinding bata ringan','22','m²'],['Pembangunan Dapur','Plesteran','22','m²'],['Pembangunan Dapur','Acian','22','m²'],['Pembangunan Dapur','Keramik lantai polish 40×40 cm','25','m²'],['Pembangunan Dapur','Keramik lantai unpolish 40×40 cm','4','m²'],['Pembangunan Dapur','Pengecatan interior','22','m²'],['Pembangunan Dapur','Rangka penutup baja ringan kanal C 0,75 mm','20,35','m²'],['Pembangunan Dapur','Penutup atap spandek 0,30 mm','20,35','m²'],['Pembangunan Dapur','Pemasangan aluminium foil bubble','20,35','m²'],['Pembangunan Dapur','Lampu downlight 9 watt','3','buah'],['Pembangunan Dapur','Stop kontak dinding','4','buah'],['Pembangunan Dapur','Kran 1/2 inch','2','buah'],['Pembangunan Dapur','Pipa air bersih 1/2 inch','25','m¹'],['Pembangunan Dapur','Pipa PVC AW 2,5 inch','25','m¹'],['Pembangunan Dapur','Pipa PVC AW 4 inch','4','m¹'],['Pembangunan Dapur','Saluran lantai dapur','8','buah'],['Pembangunan Dapur','Penutup saluran lantai dapur','8','buah'],['Pekerjaan Partisi','Rangka dinding partisi baja ringan kanal C 0,75 mm – lantai 1','17','m²'],['Pekerjaan Partisi','Dinding partisi gypsum – lantai 1','34','m²'],['Pekerjaan Partisi','Pengecatan interior partisi – lantai 1','34','m²'],['Pekerjaan Partisi','Rangka dinding partisi baja ringan kanal C 0,75 mm – lantai 2','17','m²'],['Pekerjaan Partisi','Dinding partisi gypsum – lantai 2','34','m²'],['Pekerjaan Partisi','Pengecatan interior partisi – lantai 2','34','m²']
 ];
-const $=id=>document.getElementById(id);let selected=[];const owner=false;let records=[];let reports=[];let schedules={};let complaints=[];const money=n=>'Rp'+n.toLocaleString('id-ID');const baselineDates=[['2027-01-01','2027-01-01'],['2027-01-02','2027-01-02'],['2027-01-04','2027-01-04'],['2027-01-05','2027-01-05'],['2027-01-04','2027-01-05'],['2027-01-04','2027-01-05'],['2027-01-06','2027-01-06'],['2027-01-07','2027-01-07'],['2027-01-06','2027-01-07'],['2027-01-06','2027-01-07'],['2027-01-08','2027-01-08'],['2027-01-09','2027-01-09'],['2027-01-08','2027-01-09'],['2027-01-09','2027-01-09'],['2027-01-13','2027-01-13'],['2027-01-14','2027-01-14'],['2027-01-14','2027-01-14'],['2027-01-11','2027-01-12'],['2027-01-11','2027-01-12'],['2027-01-20','2027-01-20'],['2027-01-15','2027-01-15'],['2027-01-16','2027-01-16'],['2027-01-16','2027-01-16'],['2027-01-19','2027-01-19'],['2027-01-19','2027-01-19'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2026-12-28','2026-12-28'],['2026-12-29','2026-12-30'],['2026-12-31','2026-12-31'],['2026-12-22','2026-12-22'],['2026-12-23','2026-12-24'],['2026-12-25','2026-12-25']];
+const $=id=>document.getElementById(id);let selected=[];let records=[];let reports=[];let schedules={};let complaints=[];const money=n=>'Rp'+n.toLocaleString('id-ID');const baselineDates=[['2027-01-01','2027-01-01'],['2027-01-02','2027-01-02'],['2027-01-04','2027-01-04'],['2027-01-05','2027-01-05'],['2027-01-04','2027-01-05'],['2027-01-04','2027-01-05'],['2027-01-06','2027-01-06'],['2027-01-07','2027-01-07'],['2027-01-06','2027-01-07'],['2027-01-06','2027-01-07'],['2027-01-08','2027-01-08'],['2027-01-09','2027-01-09'],['2027-01-08','2027-01-09'],['2027-01-09','2027-01-09'],['2027-01-13','2027-01-13'],['2027-01-14','2027-01-14'],['2027-01-14','2027-01-14'],['2027-01-11','2027-01-12'],['2027-01-11','2027-01-12'],['2027-01-20','2027-01-20'],['2027-01-15','2027-01-15'],['2027-01-16','2027-01-16'],['2027-01-16','2027-01-16'],['2027-01-19','2027-01-19'],['2027-01-19','2027-01-19'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2026-12-28','2026-12-28'],['2026-12-29','2026-12-30'],['2026-12-31','2026-12-31'],['2026-12-22','2026-12-22'],['2026-12-23','2026-12-24'],['2026-12-25','2026-12-25']];
 const projectStart='2026-12-21',projectDeadline='2027-01-20';
 
 let expenses=[];let cloudReady=false;let supabaseClient=null;let adminAmounts={};let adminSession=null;
@@ -204,7 +204,7 @@ async function loadProjectData(){
  }
  cloudReady=true;
 }
-function saveProjectData(){if(!cloudReady)return;fetch('/.netlify/functions/project-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports,schedules,complaints,expenses})}).then(r=>{if(!r.ok)throw Error('Simpan online gagal')}).catch(e=>setCloudStatus(e.message,true));}
+function saveProjectData(){/* V41: simpan langsung ke tabel Supabase terkait. */}
 function fillJobs(){fillReportJobs()}
 $('reportScope').addEventListener('change',()=>{fillJobs();updateProgressPreview()});fillJobs();$('reportDate').value=new Date().toISOString().slice(0,10);(async()=>{try{await loadProjectData();seedBaselineSchedule();fillReportJobs();updateProgressPreview();renderSchedule();renderDailySchedule();renderReports();renderOverview();await refresh();setCloudStatus('Data online tersambung')}catch(e){setCloudStatus('Koneksi gagal: '+e.message,true)}})();
 function addSelectedFiles(files){let incoming=[...files].filter(f=>f.type.startsWith('image/'));selected=[...selected,...incoming];renderSelectedPreviews();}
@@ -278,20 +278,7 @@ $('saveCashTransaction').onclick=()=>{
 $('cashFilterType').addEventListener('change',renderExpenses);
 $('cashSearch').addEventListener('input',renderExpenses);
 
-function seedBaselineSchedule(){
- // V7: terapkan urutan kerja baru tanpa menghapus laporan/progres dan data proyek lain.
- if(schedules.__baselineV7)return;
- data.forEach((x,i)=>{
-  let sc=schedules[x[1]]||{};
-  sc.start=baselineDates[i][0];
-  sc.end=baselineDates[i][1];
-  schedules[x[1]]=sc;
- });
- schedules.__baselineV7=true;
- delete schedules.__baselineV6;
- delete schedules.__baselineV5;
- saveProjectData();
-}
+function seedBaselineSchedule(){ /* Jadwal V41 bersumber dari karuarasa_work_items; jangan timpa database. */ }
 function isoDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function localISODate(){return isoDate(new Date())}
 function fromISO(s){let [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
@@ -407,9 +394,9 @@ $('savePhotosOnly').onclick=async()=>{
  try{const n=await persistSelectedPhotos();await refresh();alert(`${n} foto tersimpan. Progress pekerjaan tidak berubah.`)}catch(err){alert('Gagal menyimpan foto: '+err.message)}
  finally{$('savePhotosOnly').disabled=false;$('savePhotosOnly').textContent='Simpan foto saja'}
 };
-async function allRecords(){const r=await fetch('/.netlify/functions/project-photos',{cache:'no-store'});if(!r.ok)throw Error('Gagal memuat dokumentasi online');const rows=await r.json();return Promise.all(rows.map(async x=>({...x,blob:await (await fetch(x.url)).blob()})))}
-async function saveRecord(rec){const data=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=()=>reject(rd.error);rd.readAsDataURL(rec.blob)});const r=await fetch('/.netlify/functions/project-photos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...rec,blob:data})});if(!r.ok)throw Error('Upload foto online gagal')}
-async function deleteRecord(id){const r=await fetch('/.netlify/functions/project-photos?id='+encodeURIComponent(id),{method:'DELETE'});if(!r.ok)throw Error('Hapus foto online gagal')}
+async function allRecords(){const {data:rows,error}=await supabaseClient.from('karuarasa_photos').select('id,file_path,caption,report_date,scope,job,stage,original_name,description,created_at').order('report_date',{ascending:false});if(error)throw error;return Promise.all((rows||[]).map(async x=>{const url=supabaseClient.storage.from('karuarasa-photos').getPublicUrl(x.file_path).data.publicUrl;return {...x,id:x.id,date:x.report_date||'',name:x.original_name||'',description:x.description||x.caption||'',url,blob:await (await fetch(url)).blob()}}))}
+async function saveRecord(rec){if(currentRole!=='admin'||!adminSession)throw Error('Login Admin diperlukan untuk upload foto');const safe=String(rec.name||'foto').replace(/[^a-zA-Z0-9._-]/g,'_');const path=Date.now()+'_'+Math.random().toString(36).slice(2)+'_'+safe;const {error:upError}=await supabaseClient.storage.from('karuarasa-photos').upload(path,rec.blob,{contentType:rec.type||rec.blob.type||'image/jpeg',upsert:false});if(upError)throw upError;const {error:dbError}=await supabaseClient.from('karuarasa_photos').insert({file_path:path,caption:rec.description||'',report_date:rec.date,scope:rec.scope,job:rec.job,stage:rec.stage,original_name:rec.name,description:rec.description||''});if(dbError){await supabaseClient.storage.from('karuarasa-photos').remove([path]);throw dbError}}
+async function deleteRecord(id){if(currentRole!=='admin'||!adminSession)throw Error('Login Admin diperlukan');const row=records.find(x=>String(x.id)===String(id));if(!row)throw Error('Foto tidak ditemukan');const {error:dbError}=await supabaseClient.from('karuarasa_photos').delete().eq('id',id);if(dbError)throw dbError;const {error:storageError}=await supabaseClient.storage.from('karuarasa-photos').remove([row.file_path]);if(storageError)throw storageError}
 async function refresh(){records=await allRecords();$('photoCount').textContent=records.length;renderGallery();renderReports();renderSchedule();renderDailySchedule();renderOverview();if(currentRole==='owner')syncOwnerViews()}
 ['filterScope','filterStage','filterJob'].forEach(id=>$(id).addEventListener('change',renderGallery));$('gallerySearch').addEventListener('input',renderGallery);
 function renderGallery(){
@@ -419,7 +406,7 @@ function renderGallery(){
  if(!a.length){$('gallery').innerHTML='<div class="empty">Belum ada foto untuk filter ini.<br>Ubah filter atau upload dokumentasi baru.</div>';return}
  a.sort((x,y)=>y.date.localeCompare(x.date));a.forEach(r=>{
   let u=URL.createObjectURL(r.blob),el=document.createElement('article');el.className='photo';
-  el.innerHTML=`<img src="${u}" alt="Dokumentasi ${escapeHTML(r.job)}" data-photo="${r.id}"><div class="meta"><b>${escapeHTML(r.job)}</b><span class="tag">${escapeHTML(r.stage)}</span><small>${escapeHTML(r.scope)} · ${escapeHTML(r.date)}</small><small>${escapeHTML(r.name||'')}</small>${r.description?`<small style="display:block;margin-top:5px">${escapeHTML(r.description)}</small>`:''}<div class="photo-actions">${owner?'':`<button type="button" data-delete-photo="${r.id}">Hapus foto</button>`}</div></div>`;
+  el.innerHTML=`<img src="${u}" alt="Dokumentasi ${escapeHTML(r.job)}" data-photo="${r.id}"><div class="meta"><b>${escapeHTML(r.job)}</b><span class="tag">${escapeHTML(r.stage)}</span><small>${escapeHTML(r.scope)} · ${escapeHTML(r.date)}</small><small>${escapeHTML(r.name||'')}</small>${r.description?`<small style="display:block;margin-top:5px">${escapeHTML(r.description)}</small>`:''}<div class="photo-actions">${currentRole==='admin'?`<button type="button" data-delete-photo="${r.id}">Hapus foto</button>`:''}</div></div>`;
   $('gallery').append(el);
  });
  $('gallery').querySelectorAll('img[data-photo]').forEach(img=>img.onclick=()=>openPhoto(img.src));
@@ -428,7 +415,7 @@ function renderGallery(){
 function openPhoto(src){let modal=document.createElement('div');modal.className='photo-modal';modal.innerHTML='<button type="button" aria-label="Tutup">×</button><img alt="Foto dokumentasi ukuran besar">';modal.querySelector('img').src=src;modal.onclick=e=>{if(e.target===modal||e.target.tagName==='BUTTON')modal.remove()};document.body.append(modal)}
 
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>{currentRole='admin';document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('active',x===b));['overview','report','schedule','docs','rab','expenses'].forEach(k=>{let el=$(k+'View');if(el)el.classList.toggle('hidden',b.dataset.tab!==k)});if(b.dataset.tab==='schedule'){renderSchedule();renderDailySchedule();renderSCurve()}if(b.dataset.tab==='overview')renderOverview();});
+document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>{if(currentRole!=='admin'||!adminSession){alert('Login Admin diperlukan.');return;}showAdminTab(b.dataset.tab);if(b.dataset.tab==='schedule'){renderSchedule();renderDailySchedule();renderSCurve()}if(b.dataset.tab==='overview')renderOverview();if(b.dataset.tab==='rab')renderRab();});
 function syncOwnerViews(){
  const summary=$('ownerSummaryView'),curve=$('ownerCurveView'),sched=$('ownerScheduleView'),docs=$('ownerDocsView');
  if(!summary)return;
@@ -556,6 +543,6 @@ function showOwnerTab(tab){['summary','curve','schedule','docs'].forEach(k=>{$('
 function showAdminTab(tab){document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','report','schedule','docs','rab','expenses'].forEach(k=>$(k+'View')?.classList.toggle('hidden',k!==tab));if(tab==='expenses')renderExpenses()}
 $('switchOwner').onclick=async()=>{if(currentRole==='admin'){setRole('owner');return;}const entered=prompt('Masukkan sandi Admin:');if(entered===null)return;try{const bytes=new TextEncoder().encode(entered);const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hash==='d385d49113f9c8e19d18ca1c9abf466b75ce138465cf81809674c4c05998ba3f'){setRole('admin');}else{alert('Sandi Admin salah.');}}catch(err){alert('Pemeriksaan sandi memerlukan browser modern dan koneksi HTTPS.');}};document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.onclick=()=>showOwnerTab(b.dataset.ownerTab));
 function setCloudStatus(message,error=false){let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 12px;border-radius:9px;background:#123f35;color:white;font:12px system-ui';document.body.append(el)}el.textContent=message;el.style.background=error?'#9b332c':'#123f35'}
-setInterval(async()=>{try{await loadProjectData();await refresh();setCloudStatus('Tersinkronisasi')}catch(e){setCloudStatus('Sinkronisasi gagal',true)}},20000);
-$('rabBody').innerHTML='';setRole('owner');refresh();
+setInterval(async()=>{try{await loadProjectData();await refresh();if(currentRole==='admin')renderExpenses();setCloudStatus('Tersinkronisasi')}catch(e){setCloudStatus('Sinkronisasi gagal',true)}},20000);
+$('rabBody').innerHTML='';setRole('owner');
 </script></body></html>
