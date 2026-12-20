@@ -242,7 +242,7 @@ $('reportJob').addEventListener('change',updateProgressPreview);$('reportDate').
 $('reportProgress').addEventListener('input',updateProgressPreview);
 $('reportProgressRange').addEventListener('input',()=>{$('reportProgress').value=$('reportProgressRange').value;updateProgressPreview()});
 
-function earnedValueFor(items,dateStr=latestReportDate()){return items.reduce((sum,x)=>sum+(Number(x[4])*latestActualForJob(x[1],dateStr)/100),0)}
+function earnedValueFor(items,dateStr=latestReportDate()){return items.reduce((sum,x)=>{const idx=data.indexOf(x)+1;return sum+(Number(adminAmounts[idx]||0)*latestActualForJob(x[1],dateStr)/100)},0)}
 function renderExpenses(){
  const incoming=expenses.filter(x=>x.type==='in').reduce((sum,x)=>sum+Number(x.amount||0),0);
  const outgoing=expenses.filter(x=>x.type!=='in').reduce((sum,x)=>sum+Number(x.amount||0),0);
@@ -307,11 +307,11 @@ function plannedItemPct(item,dateStr){
  for(let x=new Date(a);x<=d;x=addDays(x,1))if(isWorkday(x))done++;
  return total?Math.min(100,done/total*100):0;
 }
-function totalContractValue(){return data.reduce((s,x)=>s+Number(x[4]),0)}
-function plannedWeightedAt(dateStr){let total=totalContractValue()||51000000;return data.reduce((s,x)=>s+Number(x[4])*plannedItemPct(x,dateStr)/100,0)/total*100}
+function totalContractValue(){return data.reduce((s,x)=>s+Number(x[4]||0),0)}
+function plannedWeightedAt(dateStr){let total=totalContractValue()||100;return data.reduce((s,x)=>s+Number(x[4]||0)*plannedItemPct(x,dateStr)/100,0)/total*100}
 function latestActualForJob(job,dateStr){let list=reports.filter(r=>r.job===job&&(!dateStr||r.date<=dateStr)).sort((a,b)=>a.date.localeCompare(b.date)||Number(a.createdAt||0)-Number(b.createdAt||0));return list.length?Math.max(0,Math.min(100,Number(list[list.length-1].totalProgress??list[list.length-1].progress??0))):0;}
 function latestReportDate(){return reports.length?reports.map(r=>r.date).sort().at(-1):localISODate();}
-function actualWeightedAt(dateStr){let total=totalContractValue()||51000000;return data.reduce((s,x)=>s+Number(x[4])*latestActualForJob(x[1],dateStr)/100,0)/total*100;}
+function actualWeightedAt(dateStr){let total=totalContractValue()||100;return data.reduce((s,x)=>s+Number(x[4]||0)*latestActualForJob(x[1],dateStr)/100,0)/total*100;}
 function renderSCurve(){
  let dates=[];for(let d=fromISO(projectStart);d<=fromISO(projectDeadline);d=addDays(d,1))dates.push(isoDate(d));
  let W=1440,H=420,L=66,R=28,T=24,B=58,iw=W-L-R,ih=H-T-B;
@@ -362,9 +362,8 @@ function renderOwnerLatestPhoto(){
 function renderOverview(){
  if(!$('overallProgress'))return;
  renderOwnerLatestPhoto();
- let asOf=localISODate(),actual=weightedProgress(asOf),plan=weightedPlan(asOf),earned=earnedValueFor(data,asOf),contract=51000000,remaining=Math.max(0,contract-earned);
- $('contractValue').textContent=money(contract);$('earnedValue').textContent=money(Math.round(earned));$('remainingValue').textContent=money(Math.round(remaining));
- $('scopeFinancials').innerHTML=['Pembangunan Dapur','Pekerjaan Partisi'].map(name=>{let items=data.filter(x=>x[0]===name),budget=items.reduce((a,x)=>a+Number(x[4]),0),done=earnedValueFor(items,asOf);return `<div class="summary-line"><span>${name}<br><small>${money(budget)} nilai kontrak lingkup</small></span><b>${money(Math.round(done))}<br><small>${money(Math.round(budget-done))} tersisa</small></b></div>`}).join('');
+ let asOf=localISODate(),actual=weightedProgress(asOf),plan=weightedPlan(asOf),earned=adminSession?earnedValueFor(data,asOf):0,contract=adminSession?Object.values(adminAmounts).reduce((a,b)=>a+b,0):0,remaining=Math.max(0,contract-earned);
+ if(adminSession){$('contractValue').textContent=money(contract);$('earnedValue').textContent=money(Math.round(earned));$('remainingValue').textContent=money(Math.round(remaining));$('scopeFinancials').innerHTML=['Pembangunan Dapur','Pekerjaan Partisi'].map(name=>{let items=data.filter(x=>x[0]===name),budget=items.reduce((a,x)=>a+Number(adminAmounts[data.indexOf(x)+1]||0),0),done=earnedValueFor(items,asOf);return `<div class="summary-line"><span>${name}<br><small>${money(budget)} nilai kontrak lingkup</small></span><b>${money(Math.round(done))}<br><small>${money(Math.round(budget-done))} tersisa</small></b></div>`}).join('');}
  $('overallProgress').textContent=actual.toFixed(1)+'%';$('plannedProgress').textContent=plan.toFixed(1)+'%';$('varianceProgress').textContent=(actual-plan>=0?'+':'')+(actual-plan).toFixed(1)+'%';
  let groups=['Pembangunan Dapur','Pekerjaan Partisi'];$('summaryStatus').innerHTML=groups.map(name=>{let items=data.filter(x=>x[0]===name),w=items.reduce((s,x)=>s+x[4],0),v=items.reduce((s,x)=>s+x[4]*latestActualForJob(x[1],asOf)/100,0)/w*100;return `<div class="summary-line"><span>${name}</span><b>${v.toFixed(1)}%</b></div>`}).join('');
  const rows=data.map((x,i)=>{let target=plannedItemPct(x,asOf),real=latestActualForJob(x[1],asOf),gap=real-target;let complete=real>=99.999;let status=complete?'Selesai':target===0&&real===0?'Belum mulai':gap < -0.5?'Tertinggal':gap > 0.5?'Lebih cepat':'Sesuai target';let cls=complete?'completed-status':gap < -0.5?'lagging':gap > 0.5?'ahead':'ontrack';return {i,x,target,real,gap,status,cls,complete}}).sort((a,b)=>{const sa=schedules[a.x[1]]||{},sb=schedules[b.x[1]]||{};const da=sa.start||'9999-12-31',db=sb.start||'9999-12-31';if(da!==db)return da.localeCompare(db);const ea=sa.end||'9999-12-31',eb=sb.end||'9999-12-31';if(ea!==eb)return ea.localeCompare(eb);return a.i-b.i;});
@@ -558,5 +557,5 @@ function showAdminTab(tab){document.querySelectorAll('#tabs .tab').forEach(b=>b.
 $('switchOwner').onclick=async()=>{if(currentRole==='admin'){setRole('owner');return;}const entered=prompt('Masukkan sandi Admin:');if(entered===null)return;try{const bytes=new TextEncoder().encode(entered);const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');if(hash==='d385d49113f9c8e19d18ca1c9abf466b75ce138465cf81809674c4c05998ba3f'){setRole('admin');}else{alert('Sandi Admin salah.');}}catch(err){alert('Pemeriksaan sandi memerlukan browser modern dan koneksi HTTPS.');}};document.querySelectorAll('#ownerTabs .tab').forEach(b=>b.onclick=()=>showOwnerTab(b.dataset.ownerTab));
 function setCloudStatus(message,error=false){let el=document.getElementById('cloudStatus');if(!el){el=document.createElement('div');el.id='cloudStatus';el.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9999;padding:8px 12px;border-radius:9px;background:#123f35;color:white;font:12px system-ui';document.body.append(el)}el.textContent=message;el.style.background=error?'#9b332c':'#123f35'}
 setInterval(async()=>{try{await loadProjectData();await refresh();setCloudStatus('Tersinkronisasi')}catch(e){setCloudStatus('Sinkronisasi gagal',true)}},20000);
-$('rabBody').innerHTML=data.map((x,i)=>`<tr><td>${i+1}</td><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td><td>${money(x[4])}</td></tr>`).join('');setRole('owner');refresh();
+$('rabBody').innerHTML='';setRole('owner');refresh();
 </script></body></html>
