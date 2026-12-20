@@ -341,7 +341,7 @@ function renderOwnerLatestPhoto(){
  if(!wrap||!content)return;
  const latest=[...records].sort((a,b)=>(b.date||'').localeCompare(a.date||'') || (b.id||0)-(a.id||0))[0];
  if(!latest){wrap.classList.remove('hidden');content.innerHTML='<div class="empty">Belum ada dokumentasi yang diunggah.</div>';return;}
- const url=URL.createObjectURL(latest.blob);
+ const url=latest.url;
  wrap.classList.remove('hidden');
  content.innerHTML=`<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(180px,.8fr);gap:14px;align-items:center"><img src="${url}" alt="Foto dokumentasi terbaru" style="width:100%;max-height:340px;object-fit:cover;border-radius:12px;cursor:zoom-in" id="ownerLatestImage"><div><b>${escapeHTML(latest.job)}</b><p class="sub" style="margin:6px 0">${escapeHTML(latest.scope)} · ${escapeHTML(latest.date)}</p><span class="tag">${escapeHTML(latest.stage)}</span>${latest.description?`<p>${escapeHTML(latest.description)}</p>`:''}</div></div>`;
  $('ownerLatestImage').onclick=()=>openPhoto(url);
@@ -394,7 +394,7 @@ $('savePhotosOnly').onclick=async()=>{
  try{const n=await persistSelectedPhotos();await refresh();alert(`${n} foto tersimpan. Progress pekerjaan tidak berubah.`)}catch(err){alert('Gagal menyimpan foto: '+err.message)}
  finally{$('savePhotosOnly').disabled=false;$('savePhotosOnly').textContent='Simpan foto saja'}
 };
-async function allRecords(){const fields=adminSession?'id,file_path,caption,report_date,scope,job,stage,original_name,description,created_at':'file_path,caption,report_date,scope,job,stage,original_name,description,created_at';const {data:rows,error}=await supabaseClient.from('karuarasa_photos').select(fields).order('report_date',{ascending:false});if(error)throw error;return Promise.all((rows||[]).map(async x=>{const url=supabaseClient.storage.from('karuarasa-photos').getPublicUrl(x.file_path).data.publicUrl;return {...x,id:x.id,date:x.report_date||'',name:x.original_name||'',description:x.description||x.caption||'',url,blob:await (await fetch(url)).blob()}}))}
+async function allRecords(){const fields=adminSession?'id,file_path,caption,report_date,scope,job,stage,original_name,description,created_at':'file_path,caption,report_date,scope,job,stage,original_name,description,created_at';const {data:rows,error}=await supabaseClient.from('karuarasa_photos').select(fields).order('report_date',{ascending:false});if(error)throw error;return (rows||[]).map(x=>{const url=supabaseClient.storage.from('karuarasa-photos').getPublicUrl(x.file_path).data.publicUrl;return {...x,id:x.id,date:x.report_date||'',name:x.original_name||'',description:x.description||x.caption||'',url,blob:null}})}
 async function saveRecord(rec){if(currentRole!=='admin'||!adminSession)throw Error('Login Admin diperlukan untuk upload foto');const safe=String(rec.name||'foto').replace(/[^a-zA-Z0-9._-]/g,'_');const path=Date.now()+'_'+Math.random().toString(36).slice(2)+'_'+safe;const {error:upError}=await supabaseClient.storage.from('karuarasa-photos').upload(path,rec.blob,{contentType:rec.type||rec.blob.type||'image/jpeg',upsert:false});if(upError)throw upError;const {error:dbError}=await supabaseClient.from('karuarasa_photos').insert({file_path:path,caption:rec.description||'',report_date:rec.date,scope:rec.scope,job:rec.job,stage:rec.stage,original_name:rec.name,description:rec.description||''});if(dbError){await supabaseClient.storage.from('karuarasa-photos').remove([path]);throw dbError}}
 async function deleteRecord(id){if(currentRole!=='admin'||!adminSession)throw Error('Login Admin diperlukan');const row=records.find(x=>String(x.id)===String(id));if(!row)throw Error('Foto tidak ditemukan');const {error:dbError}=await supabaseClient.from('karuarasa_photos').delete().eq('id',id);if(dbError)throw dbError;const {error:storageError}=await supabaseClient.storage.from('karuarasa-photos').remove([row.file_path]);if(storageError)throw storageError}
 async function refresh(){records=await allRecords();$('photoCount').textContent=records.length;renderGallery();renderReports();renderSchedule();renderDailySchedule();renderOverview();if(currentRole==='owner')syncOwnerViews()}
@@ -405,7 +405,7 @@ function renderGallery(){
  $('gallery').innerHTML='';$('galleryCount').textContent=a.length+' foto';
  if(!a.length){$('gallery').innerHTML='<div class="empty">Belum ada foto untuk filter ini.<br>Ubah filter atau upload dokumentasi baru.</div>';return}
  a.sort((x,y)=>y.date.localeCompare(x.date));a.forEach(r=>{
-  let u=URL.createObjectURL(r.blob),el=document.createElement('article');el.className='photo';
+  let u=r.url,el=document.createElement('article');el.className='photo';
   el.innerHTML=`<img src="${u}" alt="Dokumentasi ${escapeHTML(r.job)}" data-photo="${r.id}"><div class="meta"><b>${escapeHTML(r.job)}</b><span class="tag">${escapeHTML(r.stage)}</span><small>${escapeHTML(r.scope)} · ${escapeHTML(r.date)}</small><small>${escapeHTML(r.name||'')}</small>${r.description?`<small style="display:block;margin-top:5px">${escapeHTML(r.description)}</small>`:''}<div class="photo-actions">${currentRole==='admin'?`<button type="button" data-delete-photo="${r.id}">Hapus foto</button>`:''}</div></div>`;
   $('gallery').append(el);
  });
@@ -440,7 +440,7 @@ function renderOwnerGallery(){
   const list=records.filter(r=>(!scope||r.scope===scope)&&(!stage||r.stage===stage)&&(!job||r.job===job)&&(!q||`${r.job} ${r.scope} ${r.stage} ${r.description||''} ${r.name||''}`.toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
   $('ownerGalleryCount').textContent=list.length+' foto';const gallery=$('ownerGallery');gallery.innerHTML='';
   if(!list.length){gallery.innerHTML='<div class="empty">Belum ada dokumentasi yang tersimpan.</div>';return}
-  list.forEach(r=>{const url=URL.createObjectURL(r.blob),el=document.createElement('article');el.className='photo';el.innerHTML=`<img src="${url}" alt="Dokumentasi ${escapeHTML(r.job)}"><div class="meta"><b>${escapeHTML(r.job)}</b><span class="tag">${escapeHTML(r.stage)}</span><small>${escapeHTML(r.scope)} · ${escapeHTML(r.date)}</small><small>${escapeHTML(r.name||'')}</small>${r.description?`<small style="display:block;margin-top:5px">${escapeHTML(r.description)}</small>`:''}</div>`;el.querySelector('img').onclick=()=>openPhoto(url);gallery.append(el)});
+  list.forEach(r=>{const url=r.url,el=document.createElement('article');el.className='photo';el.innerHTML=`<img src="${url}" alt="Dokumentasi ${escapeHTML(r.job)}"><div class="meta"><b>${escapeHTML(r.job)}</b><span class="tag">${escapeHTML(r.stage)}</span><small>${escapeHTML(r.scope)} · ${escapeHTML(r.date)}</small><small>${escapeHTML(r.name||'')}</small>${r.description?`<small style="display:block;margin-top:5px">${escapeHTML(r.description)}</small>`:''}</div>`;el.querySelector('img').onclick=()=>openPhoto(url);gallery.append(el)});
  };
  ['ownerGallerySearch','ownerFilterScope','ownerFilterStage','ownerFilterJob'].forEach(id=>$(id).addEventListener(id==='ownerGallerySearch'?'input':'change',render));render();
 }
@@ -467,7 +467,7 @@ async function exportDocumentationPhotos(asOf,isOwner){
  const cards=[],parts=[];let imageNo=0;
  for(const r of sorted){
   let photoMarkup='<div class="no-photo">FOTO TIDAK TERSEDIA</div>';
-  try{if(r.blob){const dataUrl=await blobToDataURL(r.blob),match=String(dataUrl).match(/^data:([^;,]+)?(;base64)?,(.*)$/s);if(match){const mime=match[1]||r.blob.type||'image/jpeg';let base64=match[3]||'';if(!match[2])base64=btoa(unescape(encodeURIComponent(decodeURIComponent(base64))));const cid=`karuarasa-photo-${++imageNo}`;parts.push({cid,mime,base64});photoMarkup=`<img src="cid:${cid}" alt="Foto dokumentasi" />`;}}}catch(e){photoMarkup='<div class="no-photo">FOTO TIDAK DAPAT DIBACA</div>'}
+  try{const photoBlob=r.blob instanceof Blob?r.blob:await (await fetch(r.url)).blob();if(photoBlob){const dataUrl=await blobToDataURL(photoBlob),match=String(dataUrl).match(/^data:([^;,]+)?(;base64)?,(.*)$/s);if(match){const mime=match[1]||photoBlob.type||'image/jpeg';let base64=match[3]||'';if(!match[2])base64=btoa(unescape(encodeURIComponent(decodeURIComponent(base64))));const cid=`karuarasa-photo-${++imageNo}`;parts.push({cid,mime,base64});photoMarkup=`<img src="cid:${cid}" alt="Foto dokumentasi" />`;}}}catch(e){photoMarkup='<div class="no-photo">FOTO TIDAK DAPAT DIBACA</div>'}
   const progress=latestActualForJob(r.job,asOf),status=progress>=99.999?'Selesai':progress>0?'Berjalan':'Belum mulai';
   cards.push(`<td class="photo-card"><div class="photo-frame">${photoMarkup}</div><div class="caption"><b>KETERANGAN :</b> ${escapeHTML(r.description||r.job||'Dokumentasi pekerjaan')}<br/><b>LOKASI :</b> Jl. Bung Tomo, Baqa, Samarinda Seberang<br/><b>TANGGAL :</b> ${escapeHTML(formatID(r.date||''))}<br/><b>PROGRESS :</b> ${progress.toFixed(2)}%<br/><b>STATUS :</b> ${status}</div></td>`);
  }
