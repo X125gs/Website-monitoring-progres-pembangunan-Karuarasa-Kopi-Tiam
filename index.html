@@ -94,9 +94,9 @@ button,.tab,.btn{min-height:42px}
  <div class="stat"><small>Laporan harian</small><strong id="reportCount">0</strong></div>
 </div>
 <div class="stats finance-stats" id="financeStats">
- <div class="stat"><small>Nilai kontrak</small><strong id="contractValue">Rp51.000.000</strong></div>
+ <div class="stat"><small>Nilai kontrak</small><strong id="contractValue">Rp0</strong></div>
  <div class="stat"><small>Nilai pekerjaan terlaksana</small><strong id="earnedValue">Rp0</strong></div>
- <div class="stat"><small>Sisa nilai pekerjaan</small><strong id="remainingValue">Rp51.000.000</strong></div>
+ <div class="stat"><small>Sisa nilai pekerjaan</small><strong id="remainingValue">Rp0</strong></div>
 </div>
 <div class="monitoring-stack"><div class="panel" id="scopeFinancialPanel"><h3>Nilai pekerjaan per lingkup</h3><div id="scopeFinancials" class="summary-list"></div></div>
 
@@ -155,7 +155,7 @@ button,.tab,.btn{min-height:42px}
     <div class="summary-line"><span>Uang Keluar</span><b>Semua biaya proyek</b></div>
     <div class="summary-line"><span>Saldo Kas</span><b>Masuk dikurangi keluar</b></div>
    </div>
-   <p class="sub" style="margin-top:12px">Nilai kontrak Rp51.000.000 tidak otomatis dihitung sebagai uang masuk. Catat hanya dana yang benar-benar diterima.</p>
+   <p class="sub" style="margin-top:12px">Nilai kontrak tidak otomatis dihitung sebagai uang masuk. Catat hanya dana yang benar-benar diterima.</p>
   </div>
  </div>
  <div class="panel" style="margin-top:16px"><h3>Riwayat transaksi kas</h3>
@@ -171,7 +171,7 @@ let data=[];
 const $=id=>document.getElementById(id);let selected=[];let records=[];let reports=[];let schedules={};let complaints=[];const money=n=>'Rp'+n.toLocaleString('id-ID');const baselineDates=[['2027-01-01','2027-01-01'],['2027-01-02','2027-01-02'],['2027-01-04','2027-01-04'],['2027-01-05','2027-01-05'],['2027-01-04','2027-01-05'],['2027-01-04','2027-01-05'],['2027-01-06','2027-01-06'],['2027-01-07','2027-01-07'],['2027-01-06','2027-01-07'],['2027-01-06','2027-01-07'],['2027-01-08','2027-01-08'],['2027-01-09','2027-01-09'],['2027-01-08','2027-01-09'],['2027-01-09','2027-01-09'],['2027-01-13','2027-01-13'],['2027-01-14','2027-01-14'],['2027-01-14','2027-01-14'],['2027-01-11','2027-01-12'],['2027-01-11','2027-01-12'],['2027-01-20','2027-01-20'],['2027-01-15','2027-01-15'],['2027-01-16','2027-01-16'],['2027-01-16','2027-01-16'],['2027-01-19','2027-01-19'],['2027-01-19','2027-01-19'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2027-01-18','2027-01-18'],['2026-12-28','2026-12-28'],['2026-12-29','2026-12-30'],['2026-12-31','2026-12-31'],['2026-12-22','2026-12-22'],['2026-12-23','2026-12-24'],['2026-12-25','2026-12-25']];
 const projectStart='2026-12-21',projectDeadline='2027-01-20';
 
-let expenses=[];let cloudReady=false;let supabaseClient=null;let adminAmounts={};let adminSession=null;
+let expenses=[];let cloudReady=false;let supabaseClient=null;let adminAmounts={};let adminItemIds={};let adminSession=null;
 function initSupabase(){
  if(!window.supabase?.createClient)throw new Error('Supabase SDK gagal dimuat');
  const key=window.KARUARASA_SUPABASE_PUBLISHABLE_KEY||'';
@@ -195,9 +195,9 @@ async function loadProjectData(){
  if(photoError)throw photoError;
  records=(photos||[]).map(x=>({id:x.id,date:x.report_date||'',scope:x.scope||'',job:x.job||'',stage:x.stage||'',name:x.original_name||'',description:x.description||x.caption||'',file_path:x.file_path,url:supabaseClient.storage.from('karuarasa-photos').getPublicUrl(x.file_path).data.publicUrl}));
  if(adminSession){
-  const {data:amountRows,error:amountError}=await supabaseClient.from('karuarasa_work_items').select('rab_no,amount').order('rab_no');
+  const {data:amountRows,error:amountError}=await supabaseClient.from('karuarasa_work_items').select('id,rab_no,amount').order('rab_no');
   if(amountError)throw amountError;
-  adminAmounts={};amountRows.forEach(x=>adminAmounts[x.rab_no]=Number(x.amount||0));
+  adminAmounts={};adminItemIds={};amountRows.forEach(x=>{adminAmounts[x.rab_no]=Number(x.amount||0);adminItemIds[x.rab_no]=x.id});
   const {data:cash,error:cashError}=await supabaseClient.from('karuarasa_expenses').select('*').order('expense_date',{ascending:false});
   if(cashError)throw cashError;
   expenses=(cash||[]).map(x=>({id:x.id,date:x.expense_date,type:x.type||'out',category:x.category||'',description:x.description,amount:Number(x.amount||0),note:x.note||''}));
@@ -378,7 +378,7 @@ $('saveReport').onclick=async()=>{
  const reportDate=$('reportDate').value||localISODate();let total=prev+delta;
  $('saveReport').disabled=true;$('saveReport').textContent='Menyimpan...';
  try{
-  if(delta>0){const itemNo=data.findIndex(x=>x[1]===job);const payload={report_date:reportDate,scope:$('reportScope').value,job,previous_progress:prev,daily_progress:delta,actual_percent:total,target_percent:plannedItemPct(data[itemNo],reportDate),weather:$('reportWeather').value,note:$('reportNote').value.trim()};const {error}=await supabaseClient.from('karuarasa_progress').insert(payload);if(error)throw error;}
+  if(delta>0){const itemNo=data.findIndex(x=>x[1]===job);const payload={work_item_id:adminItemIds[itemNo+1]||null,report_date:reportDate,scope:$('reportScope').value,job,previous_progress:prev,daily_progress:delta,actual_percent:total,target_percent:plannedItemPct(data[itemNo],reportDate),weather:$('reportWeather').value,note:$('reportNote').value.trim()};const {error}=await supabaseClient.from('karuarasa_progress').insert(payload);if(error)throw error;}
   const photoCount=await persistSelectedPhotos();
   if(delta>0){$('reportProgress').value='';$('reportProgressRange').value='0';$('reportWeather').value='';$('reportNote').value='';}
   renderReports();renderSchedule();renderDailySchedule();renderOverview();fillReportJobs();updateProgressPreview();await refresh();
@@ -506,7 +506,7 @@ async function exportExcel(){
  const summary=isOwner?[
   ['LAPORAN MONITORING KARUARASA KOPI TIAM'],['Tanggal Laporan',formatID(asOf)],['Progress Aktual Tertimbang (%)',Number(actual.toFixed(2))],['Progress Rencana Time Schedule (%)',Number(plan.toFixed(2))],['Selisih Progres (%)',Number(variance.toFixed(2))],['Jumlah Item RAB',data.length],['Jumlah Laporan Progress',reports.length],['Jumlah Dokumentasi Foto',records.length]
  ]:[
-  ['LAPORAN ADMIN KARUARASA KOPI TIAM'],['Tanggal Laporan',formatID(asOf)],['Nilai Kontrak (Rp)'],['Progress Aktual Tertimbang (%)',Number(actual.toFixed(2))],['Progress Rencana Time Schedule (%)',Number(plan.toFixed(2))],['Selisih Progres (%)',Number(variance.toFixed(2))],['Nilai Pekerjaan Terlaksana (Rp)',Math.round(earnedValueFor(data,asOf))],['Sisa Nilai Pekerjaan (Rp)',Math.round(51000000-earnedValueFor(data,asOf))],['Jumlah Item RAB',data.length],['Jumlah Laporan Progress',reports.length],['Jumlah Dokumentasi Foto',records.length]
+  ['LAPORAN ADMIN KARUARASA KOPI TIAM'],['Tanggal Laporan',formatID(asOf)],['Nilai Kontrak (Rp)'],['Progress Aktual Tertimbang (%)',Number(actual.toFixed(2))],['Progress Rencana Time Schedule (%)',Number(plan.toFixed(2))],['Selisih Progres (%)',Number(variance.toFixed(2))],['Nilai Pekerjaan Terlaksana (Rp)',Math.round(earnedValueFor(data,asOf))],['Sisa Nilai Pekerjaan (Rp)',Math.round(Object.values(adminAmounts).reduce((a,b)=>a+b,0)-earnedValueFor(data,asOf))],['Jumlah Item RAB',data.length],['Jumlah Laporan Progress',reports.length],['Jumlah Dokumentasi Foto',records.length]
  ];
  const wb=new ExcelJS.Workbook();wb.creator='Karuarasa Kopi Tiam';wb.created=new Date();
  function addSheet(name,rows){const ws=wb.addWorksheet(name);rows.forEach(r=>ws.addRow(r));ws.views=[{state:'frozen',ySplit:1}];ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173F35'}};ws.getRow(1).alignment={vertical:'middle',wrapText:true};ws.columns=(rows[0]||[]).map((v,i)=>({width:Math.min(42,Math.max(14,...rows.slice(0,40).map(r=>String(r[i]??'').length+2)))}));ws.eachRow(row=>row.eachCell(cell=>{cell.alignment={vertical:'middle',wrapText:true};cell.border={bottom:{style:'thin',color:{argb:'FFE0E5E2'}}}}));return ws;}
@@ -530,11 +530,7 @@ async function exportExcel(){
 }
 
 
-async function resetProjectData(){
- if(!confirm('Hapus seluruh progress dan dokumentasi online untuk semua perangkat? RAB dan Time Schedule tetap dipertahankan.'))return;
- if(prompt('Ketik RESET untuk konfirmasi')!=='RESET')return;
- try{const r=await fetch('/.netlify/functions/project-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reports:[],schedules,complaints:[],expenses})});if(!r.ok)throw Error('Reset progres gagal');const p=await fetch('/.netlify/functions/project-photos',{method:'DELETE'});if(!p.ok)throw Error('Reset foto gagal');reports=[];complaints=[];await refresh();alert('Reset online berhasil untuk semua perangkat.')}catch(e){alert(e.message)}
-}
+async function resetProjectData(){if(currentRole!=='admin'||!adminSession)return;if(!confirm('Hapus seluruh progress dan dokumentasi foto? Data RAB, jadwal, dan kas tetap dipertahankan.'))return;if(prompt('Ketik RESET untuk konfirmasi')!=='RESET')return;try{const {error:pe}=await supabaseClient.from('karuarasa_progress').delete().not('report_date','is',null);if(pe)throw pe;for(const r of records){const {error:de}=await supabaseClient.from('karuarasa_photos').delete().eq('id',r.id);if(de)throw de;if(r.file_path){const {error:se}=await supabaseClient.storage.from('karuarasa-photos').remove([r.file_path]);if(se)throw se;}}reports=[];records=[];await refresh();alert('Progress dan dokumentasi berhasil direset.');}catch(e){alert('Reset gagal: '+e.message)}}
 $('resetDataAdmin').addEventListener('click',resetProjectData);
 
 let currentRole='owner';
