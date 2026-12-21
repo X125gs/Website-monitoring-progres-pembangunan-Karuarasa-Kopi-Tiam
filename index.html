@@ -256,13 +256,17 @@ function fillReportJobs(){
    const done=latestActualForJob(x[1],dateStr)>=99.999;
    const label=`${String(i+1).padStart(2,'0')}. ${x[1]}${done?' — SELESAI 100%':''}`;
    return `<option value="${escapeHTML(x[1])}" ${done?'class="completed-job-option" style="text-decoration:line-through;color:#7b8580"':''}>${escapeHTML(label)}</option>`;
- }).join('');
- if(jobs.some(o=>o.x[1]===previous))$('reportJob').value=previous;
+ }).join('')+'<option value="__MATERIAL_ON_SITE__">Material On site</option>';
+ if(jobs.some(o=>o.x[1]===previous)||previous==='__MATERIAL_ON_SITE__')$('reportJob').value=previous;
  $('filterJob').innerHTML='<option value="">Semua item pekerjaan</option>'+data.map((x,i)=>`<option value="${escapeHTML(x[1])}">${String(i+1).padStart(2,'0')}. ${escapeHTML(x[1])}</option>`).join('');
 } 
 $('reportScope').addEventListener('change',fillReportJobs);
 function currentJobProgress(){let job=$('reportJob').value;return latestActualForJob(job,$('reportDate')?.value||localISODate())}
 function updateProgressPreview(){
+ const materialOnSite=$('reportJob').value==='__MATERIAL_ON_SITE__';
+ ['reportProgress','reportProgressRange'].forEach(id=>{$(id).disabled=materialOnSite;if(materialOnSite)$(id).value='0'});
+ $('progressHint').textContent=materialOnSite?'Material On site hanya label informasi pengadaan. Tidak menambah progress fisik maupun bobot Kurva S.':'';
+ if(materialOnSite){$('previousProgress').value='—';$('totalProgressPreview').value='—';$('progressPreviewBar').style.width='0%';$('progressPreviewLabel').textContent='Tidak dihitung';return;}
  let prev=currentJobProgress(),delta=Math.max(0,Number($('reportProgress').value||0));
  $('previousProgress').value=prev.toFixed(1);
  $('totalProgressPreview').value=Math.min(100,prev+delta).toFixed(1);
@@ -468,6 +472,22 @@ async function persistSelectedPhotos(){
 }
 $('saveReport').onclick=async()=>{
  let job=$('reportJob').value,prev=currentJobProgress(),raw=$('reportProgress').value.trim(),delta=raw===''?0:Number(raw);
+ const materialOnSite=job==='__MATERIAL_ON_SITE__';
+ if(materialOnSite){
+  const reportDate=$('reportDate').value||localISODate();
+  const note=$('reportNote').value.trim();
+  $('saveReport').disabled=true;$('saveReport').textContent='Menyimpan...';
+  try{
+   const payload={work_item_id:null,report_date:reportDate,scope:$('reportScope').value,job:'Material On site',previous_progress:0,daily_progress:0,actual_percent:0,target_percent:0,weather:$('reportWeather').value,note:note||'Material On site — label informasi saja, tidak dihitung sebagai progress fisik.'};
+   const {error}=await supabaseClient.from('karuarasa_progress').insert(payload);if(error)throw error;
+   const photoCount=await persistSelectedPhotos();
+   $('reportWeather').value='';$('reportNote').value='';
+   renderReports();await refresh();fillReportJobs();updateProgressPreview();
+   alert('Label Material On site berhasil disimpan. Progress fisik dan Kurva S tidak berubah.'+(photoCount?' '+photoCount+' foto ikut tersimpan.':''));
+  }catch(err){alert('Gagal menyimpan label: '+err.message)}
+  finally{$('saveReport').disabled=false;$('saveReport').textContent='Simpan laporan & dokumentasi'}
+  return;
+ }
  if(!Number.isFinite(delta)||delta<0){alert('Masukkan tambahan progress minimal 0%.');return}
  if(delta===0&&!selected.length){alert('Isi tambahan progress atau pilih foto dokumentasi.');return}
  if(prev+delta>100.000001){alert(`Progress melebihi batas 100%. Progress sebelumnya ${prev.toFixed(1)}%, sehingga tambahan maksimal ${(100-prev).toFixed(1)}%.`);return}
