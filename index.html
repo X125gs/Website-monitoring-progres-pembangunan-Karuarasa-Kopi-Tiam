@@ -459,7 +459,7 @@ function renderOverview(){
 }
 async function persistSelectedPhotos(){
  if(!selected.length)return 0;
- const base={scope:$('reportScope').value,job:$('reportJob').value,stage:$('reportPhotoStage').value,date:$('reportDate').value||localISODate(),description:$('reportPhotoDescription').value.trim()};
+ const selectedJob=$('reportJob').value;const base={scope:$('reportScope').value,job:selectedJob==='__MATERIAL_ON_SITE__'?'Material On site':selectedJob,stage:$('reportPhotoStage').value,date:$('reportDate').value||localISODate(),description:$('reportPhotoDescription').value.trim()};
  const total=selected.length;
  $('uploadProgress').classList.remove('hidden');$('uploadProgressBar').style.width='0%';
  for(let i=0;i<total;i++){
